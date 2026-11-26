@@ -1,0 +1,12 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Sentinel-AI Logo: Magnifying Glass + Checkmark (White on Transparent) -->
+
+  <!-- Magnifying glass circle -->
+  <circle cx="75" cy="75" r="45" fill="none" stroke="#ffffff" stroke-width="8"/>
+
+  <!-- Handle -->
+  <line x1="110" y1="110" x2="155" y2="155" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Checkmark (green) -->
+  <path d="M 55 75 L 70 90 L 95 60" stroke="#4ade80" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
