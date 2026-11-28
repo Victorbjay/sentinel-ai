@@ -124,9 +124,35 @@
       font-family: inherit;
     }
 
-    .btn:focus {
-      outline: 2px solid var(--accent);
+    .btn:focus-visible {
+      outline: 3px solid var(--accent);
       outline-offset: 2px;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 200;
+      background: var(--navy);
+      color: var(--white);
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      border: 2px solid var(--accent);
     }
 
     .btn-primary {
@@ -314,16 +340,23 @@
       color: var(--text-primary);
     }
 
-    textarea, input[type="text"], select, input[type="file"] {
+    textarea, input[type="text"], input[type="password"], select, input[type="file"] {
       width: 100%;
       padding: 0.75rem 1rem;
-      border: 1px solid var(--border-light);
+      min-height: 44px;
+      border: 1px solid #94a3b8;
       border-radius: 8px;
       font: inherit;
-      font-size: 0.95rem;
+      font-size: max(1rem, 1em);
       background: var(--white);
       color: var(--text-primary);
       transition: all 0.2s ease;
+    }
+
+    @media (pointer: coarse) {
+      textarea, input[type="text"], input[type="password"], select, input[type="file"], .btn {
+        min-height: 48px;
+      }
     }
 
     select {
@@ -334,7 +367,6 @@
       background-repeat: no-repeat;
       background-position: right 0.75rem center;
       background-size: 1.25rem;
-      padding-right: 2.5rem;
     }
 
     input[type="file"] {
@@ -359,10 +391,42 @@
       background: #0284c7;
     }
 
-    textarea:focus, input:focus, select:focus {
-      outline: none;
+    :where(textarea, input, select, a, [tabindex]):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(14,165,233,0.1);
+    }
+
+    .hint {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .error-msg {
+      display: none;
+      color: var(--critical);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    :is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--critical);
+      background-color: #fef2f2;
+    }
+
+    :is(:user-invalid, .user-invalid-fallback) + .error-msg {
+      display: block;
+    }
+
+    :user-valid {
+      border-color: var(--verified);
+    }
+
+    .password-wrap {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
     }
 
     textarea {
@@ -598,8 +662,14 @@
       color: var(--text-primary);
     }
 
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
     dialog::backdrop {
       background: rgba(30,41,59,0.6);
+      overflow: hidden;
+      overscroll-behavior: contain;
     }
 
     .modal-header {
@@ -611,6 +681,7 @@
       align-items: center;
     }
 
+    .modal-header h1,
     .modal-header h2 {
       margin: 0;
       font-size: 1.5rem;
@@ -695,9 +766,10 @@
 </head>
 <body>
   <header>
+    <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
     <div class="header-inner">
       <div class="brand" style="display: flex; gap: 1rem; align-items: flex-start;">
-        <svg style="width: 50px; height: 50px; flex-shrink: 0;" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <svg aria-hidden="true" style="width: 50px; height: 50px; flex-shrink: 0;" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
           <circle cx="75" cy="75" r="45" fill="none" stroke="currentColor" stroke-width="8"/>
           <line x1="110" y1="110" x2="155" y2="155" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
           <path d="M 55 75 L 70 90 L 95 60" stroke="#4ade80" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
@@ -717,7 +789,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <div class="guardrail-banner" role="note">
       <strong>⚖️ Transparency Notice:</strong> This platform monitors public election discourse, protects personal privacy per NDPA 2023, never declares winners, and requires human review for all findings. Designed for accredited election observers and fact-checkers.
     </div>
@@ -765,10 +837,12 @@
             <h3 id="ingest-heading">Check a Post or Rumor</h3>
             <span class="panel-badge">5 Languages</span>
           </div>
-          <form id="ingest-form">
+          <form id="ingest-form" aria-labelledby="ingest-heading">
             <div class="form-group">
-              <label for="claim-text">Paste any election post or message</label>
-              <textarea id="claim-text" placeholder="WhatsApp message, tweet, Facebook post, or any election-related text..." required minlength="8"></textarea>
+              <label for="claim-text">Paste any election post or message <span aria-hidden="true">*</span></label>
+              <span id="claim-text-hint" class="hint">5 to 2,000 characters. Personal info is scrubbed automatically (NDPA 2023).</span>
+              <textarea id="claim-text" name="raw_text" placeholder="WhatsApp message, tweet, Facebook post, or any election-related text..." required minlength="5" maxlength="2000" aria-describedby="claim-text-hint" data-error="claim-text-error"></textarea>
+              <div id="claim-text-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Enter at least 5 characters (max 2,000) to check a claim.</div>
             </div>
 
             <div class="sample-chips">
@@ -780,7 +854,7 @@
             <div class="row-2">
               <div class="form-group">
                 <label for="claim-platform">Source platform</label>
-                <select id="claim-platform">
+                <select id="claim-platform" name="source_platform">
                   <option value="whatsapp_forward">WhatsApp</option>
                   <option value="x_twitter">X / Twitter</option>
                   <option value="facebook_public">Facebook</option>
@@ -790,7 +864,7 @@
               </div>
               <div class="form-group">
                 <label for="claim-author">Observer tag (no personal info)</label>
-                <input type="text" id="claim-author" value="observer_01" placeholder="e.g., observer_01" />
+                <input type="text" id="claim-author" name="author_anonymized_id" value="observer_01" placeholder="e.g., observer_01" autocorrect="off" autocapitalize="none" spellcheck="false" />
               </div>
             </div>
 
@@ -802,16 +876,39 @@
         <section class="panel" aria-labelledby="media-heading">
           <div class="panel-header">
             <h3 id="media-heading">Screen Election Media</h3>
-            <span class="panel-badge">EXIF & Vision</span>
+            <span class="panel-badge">EXIF &amp; Track 1C</span>
           </div>
-          <form id="media-form">
+          <form id="media-form" aria-labelledby="media-heading">
             <div class="form-group">
-              <label for="media-file">Upload screenshot or flyer (max 5 MB)</label>
-              <input type="file" id="media-file" accept="image/*" required />
+              <label for="media-file">Upload screenshot or flyer (max 5 MB) <span aria-hidden="true">*</span></label>
+              <span id="media-file-hint" class="hint">Generates a SHA-256 Track 1C provenance manifest and human verification checklist.</span>
+              <input type="file" id="media-file" name="file" accept="image/*" required aria-describedby="media-file-hint" data-error="media-file-error" />
+              <div id="media-file-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Select an image file to inspect.</div>
             </div>
-            <button type="submit" class="btn btn-outline" id="media-submit" style="width: 100%;">Inspect & Verify</button>
+            <button type="submit" class="btn btn-outline" id="media-submit" style="width: 100%;">Inspect &amp; Verify</button>
           </form>
           <div id="media-result" aria-live="polite"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="provenance-heading">
+          <div class="panel-header">
+            <h3 id="provenance-heading">Verify Official Provenance</h3>
+            <span class="panel-badge">Track 1C C2PA-Lite</span>
+          </div>
+          <form id="provenance-form" aria-labelledby="provenance-heading">
+            <div class="form-group">
+              <label for="prov-text">Official communication text <span aria-hidden="true">*</span></label>
+              <textarea id="prov-text" name="text" rows="2" placeholder="Paste the exact text of an official advisory..." required minlength="1" maxlength="5000" data-error="prov-text-error"></textarea>
+              <div id="prov-text-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste the communication text to verify.</div>
+            </div>
+            <div class="form-group">
+              <label for="prov-manifest">Provenance manifest JSON <span aria-hidden="true">*</span></label>
+              <textarea id="prov-manifest" name="manifest" rows="3" placeholder='{"manifest_version":"sentinel-c2pa-lite/1.0", ...}' required data-error="prov-manifest-error" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+              <div id="prov-manifest-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste a valid JSON provenance manifest.</div>
+            </div>
+            <button type="submit" class="btn btn-outline" id="prov-submit" style="width: 100%;">Verify Signature &amp; Integrity</button>
+          </form>
+          <div id="provenance-result" aria-live="polite"></div>
         </section>
 
         <section class="panel" aria-labelledby="facts-heading">
@@ -819,10 +916,13 @@
             <h3 id="facts-heading">Search Official INEC Facts</h3>
             <span class="panel-badge">Vector Search</span>
           </div>
-          <form id="fact-search-form" style="display: flex; gap: 0.5rem;">
-            <input type="text" id="fact-query" placeholder="BVAS, IReV, 2:30 PM, PVC..." required style="flex: 1;" />
-            <button type="submit" class="btn btn-primary btn-sm">Search</button>
-          </form>
+          <search>
+            <form id="fact-search-form" aria-labelledby="facts-heading" style="display: flex; gap: 0.5rem;">
+              <label for="fact-query" class="visually-hidden">Search official INEC facts</label>
+              <input type="text" id="fact-query" name="query_text" placeholder="BVAS, IReV, 2:30 PM, PVC..." required style="flex: 1;" autocorrect="off" autocapitalize="none" spellcheck="false" />
+              <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            </form>
+          </search>
           <div id="facts-results" class="card-list" style="margin-top: 1rem;"></div>
         </section>
 
@@ -863,9 +963,9 @@
     </div>
   </main>
 
-  <dialog id="review-modal" aria-labelledby="modal-title">
+  <dialog id="review-modal" closedby="any" aria-labelledby="modal-title">
     <div class="modal-header">
-      <h2 id="modal-title">Report Analysis</h2>
+      <h1 id="modal-title">Report Analysis</h1>
       <button type="button" class="btn btn-outline btn-sm" id="close-modal-btn">Close</button>
     </div>
     <div class="modal-body" id="modal-body">
@@ -1063,7 +1163,7 @@
             <p class="card-text">${escapeHtml(c.raw_text)}</p>
             <div class="card-footer">
               <div class="card-priority">Risk Score: ${priorityScore}%</div>
-              <button type="button" class="btn btn-primary btn-sm" onclick="openReviewModal(${c.id})">Review & Decide</button>
+              <button type="button" class="btn btn-primary btn-sm review-claim-btn" data-claim-id="${c.id}">Review &amp; Decide</button>
             </div>
           </article>
         `;
@@ -1143,17 +1243,17 @@
           </div>
           ` : ''}
 
-          <form id="hitl-form">
+          <form id="hitl-form" aria-label="Submit Fact-Check Decision">
             <div style="font-size: 0.95rem; font-weight: 700; color: var(--navy); margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 2px solid var(--border-light);">✍️ Your Fact-Check Decision</div>
-            <div id="hitl-error"></div>
+            <div id="hitl-error" aria-live="polite"></div>
             <div class="row-2" style="margin-bottom:1rem;">
               <div class="form-group">
-                <label for="rev-name">Your Name</label>
-                <input type="text" id="rev-name" required value="Election Observer" />
+                <label for="rev-name">Your Name <span aria-hidden="true">*</span></label>
+                <input type="text" id="rev-name" name="reviewer_name" required minlength="2" value="Election Observer" autocomplete="name" />
               </div>
               <div class="form-group">
-                <label for="rev-verdict">Your Decision</label>
-                <select id="rev-verdict" required>
+                <label for="rev-verdict">Your Decision <span aria-hidden="true">*</span></label>
+                <select id="rev-verdict" name="verdict" required autofocus>
                   <option value="debunked">❌ False Rumor (Debunked)</option>
                   <option value="misleading">⚠️ Misleading / Half-Truth</option>
                   <option value="verified_true">✅ Confirmed True</option>
@@ -1162,12 +1262,18 @@
               </div>
             </div>
             <div class="form-group" style="margin-bottom: 1rem;">
-              <label for="rev-key">Observer Access Key</label>
-              <input type="text" id="rev-key" required value="sentinel-observer-2026" />
+              <label for="rev-key">Observer Access Key <span aria-hidden="true">*</span></label>
+              <span id="rev-key-hint" class="hint">Shared observer key or per-reviewer RBAC token.</span>
+              <div class="password-wrap">
+                <input type="password" id="rev-key" name="reviewer_key" required value="sentinel-observer-2026" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="rev-key-hint" style="flex: 1;" />
+                <button type="button" class="btn btn-outline btn-sm" id="toggle-rev-key" aria-pressed="false" aria-label="Show observer access key">Show</button>
+              </div>
             </div>
             <div class="form-group" style="margin-bottom: 1rem;">
-              <label for="rev-rationale">Brief Reason</label>
-              <textarea id="rev-rationale" rows="2" required minlength="6" placeholder="Explain using INEC rules or field observations..."></textarea>
+              <label for="rev-rationale">Brief Reason <span aria-hidden="true">*</span></label>
+              <span id="rev-rationale-hint" class="hint">Minimum 6 characters referencing INEC rules or field observations.</span>
+              <textarea id="rev-rationale" name="rationale" rows="2" required minlength="6" maxlength="2000" aria-describedby="rev-rationale-hint" data-error="rev-rationale-error" placeholder="Explain using INEC rules or field observations..."></textarea>
+              <div id="rev-rationale-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Enter at least 6 characters explaining your decision.</div>
             </div>
             <button type="submit" class="btn btn-critical" style="width:100%;">Save Decision</button>
           </form>
@@ -1193,6 +1299,18 @@
         body.querySelectorAll('.copy-btn').forEach(btn => {
           btn.addEventListener('click', () => copyReply(btn, btn.dataset.copy));
         });
+
+        const toggleKeyBtn = document.getElementById('toggle-rev-key');
+        const keyInput = document.getElementById('rev-key');
+        if (toggleKeyBtn && keyInput) {
+          toggleKeyBtn.addEventListener('click', () => {
+            const showing = keyInput.type === 'text';
+            keyInput.type = showing ? 'password' : 'text';
+            toggleKeyBtn.setAttribute('aria-pressed', String(!showing));
+            toggleKeyBtn.textContent = showing ? 'Show' : 'Hide';
+            toggleKeyBtn.setAttribute('aria-label', showing ? 'Show observer access key' : 'Hide observer access key');
+          });
+        }
 
         document.getElementById('hitl-form').addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -1224,8 +1342,120 @@
       }
     }
 
+    const reviewDialog = document.getElementById('review-modal');
+    reviewDialog.addEventListener('close', () => {
+      reviewDialog.returnValue = '';
+    });
+
+    // Fallback light-dismiss for browsers without <dialog closedby="any">
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutsideDialog = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      reviewDialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = isOutsideDialog(e, reviewDialog);
+      });
+      reviewDialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && isOutsideDialog(e, reviewDialog)) reviewDialog.close();
+        pressedOutside = false;
+      });
+    }
+
+    // Delegated click handler on review queue (avoids inline onclick handlers)
+    document.getElementById('claims-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.review-claim-btn');
+      if (btn && btn.dataset.claimId) {
+        openReviewModal(Number(btn.dataset.claimId));
+      }
+    });
+
+    // Accessible :user-invalid + aria-invalid synchronization & centralized live announcer
+    (() => {
+      const announcer = document.createElement('div');
+      announcer.setAttribute('aria-live', 'polite');
+      announcer.classList.add('visually-hidden');
+      document.body.append(announcer);
+      let announceTimer;
+      let announcedField;
+      const flagged = new WeakSet();
+      const announced = new WeakSet();
+      const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+      const dirtyState = new WeakMap();
+
+      const linkError = (el, shown) => {
+        const errorId = el.dataset?.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      };
+
+      const announceError = (el) => {
+        const error = document.getElementById(el.dataset?.error || '');
+        if (!error) return;
+        const label = el.labels?.[0] ? `${el.labels[0].textContent.trim()}: ` : '';
+        clearTimeout(announceTimer);
+        announcer.textContent = '';
+        announcedField = el;
+        announceTimer = setTimeout(() => { announcer.textContent = label + error.textContent.trim(); }, 500);
+      };
+
+      const syncAria = (el, shouldAnnounce = false) => {
+        if (!el.matches?.('input, select, textarea')) return;
+        let invalid = false;
+        if (supportsUserInvalid) {
+          invalid = el.matches(':user-invalid');
+        } else {
+          const st = dirtyState.get(el);
+          invalid = Boolean(st?.hasBlurred && !el.validity.valid);
+          el.classList.toggle('user-invalid-fallback', invalid);
+        }
+        if (invalid) {
+          if (shouldAnnounce && !announced.has(el)) {
+            announceError(el);
+            announced.add(el);
+          }
+          el.setAttribute('aria-invalid', 'true');
+          linkError(el, true);
+          flagged.add(el);
+        } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+          el.setAttribute('aria-invalid', 'false');
+          linkError(el, false);
+          flagged.delete(el);
+          announced.delete(el);
+          if (announcedField === el) {
+            clearTimeout(announceTimer);
+            announcer.textContent = '';
+          }
+        }
+      };
+
+      document.querySelectorAll('input, select, textarea').forEach((el) => el.setAttribute('aria-invalid', 'false'));
+      document.addEventListener('blur', (e) => {
+        if (!supportsUserInvalid && e.target.matches?.('input, select, textarea')) {
+          const st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+          st.hasBlurred = true;
+          dirtyState.set(e.target, st);
+        }
+        syncAria(e.target, true);
+      }, true);
+      document.addEventListener('input', (e) => {
+        if (e.target.hasAttribute('aria-invalid')) syncAria(e.target);
+      });
+      document.addEventListener('invalid', (e) => {
+        if (!supportsUserInvalid) {
+          dirtyState.set(e.target, { hasInteracted: true, hasBlurred: true });
+        }
+        announced.add(e.target);
+        syncAria(e.target);
+      }, true);
+    })();
+
     document.getElementById('close-modal-btn').addEventListener('click', () => {
-      document.getElementById('review-modal').close();
+      reviewDialog.close();
     });
 
     document.querySelectorAll('.chip[data-sample]').forEach(btn => {
@@ -1362,13 +1592,21 @@
           body: formData,
         });
         const meta = data.metadata || {};
+        const prov = data.provenance || {};
+        const manifestStr = prov.manifest_id ? JSON.stringify(prov, null, 2) : '';
         resultBox.innerHTML = `
           <div class="alert-box">
             <strong>📸 Image Received: ${escapeHtml(meta.filename)}</strong><br/>
             <div style="margin-top: 0.5rem; font-size: 0.9rem;">
               <div><strong>Details:</strong> ${escapeHtml(meta.format)}, ${escapeHtml(meta.dimensions || 'Unknown resolution')}</div>
+              ${prov.manifest_id ? `<div><strong>Track 1C Manifest:</strong> <code>${escapeHtml(prov.manifest_id)}</code> (SHA-256: <code>${escapeHtml(meta.sha256_prefix || '')}…</code>)</div>` : ''}
               <div style="margin-top: 0.5rem;"><strong>Next Steps:</strong> ${escapeHtml(data.vision_summary)}</div>
             </div>
+            ${manifestStr ? `
+            <div style="margin-top: 0.75rem;">
+              <button type="button" class="btn btn-outline btn-sm copy-manifest-btn" data-copy="${escapeHtml(manifestStr)}">Copy Provenance Manifest</button>
+            </div>
+            ` : ''}
             ${data.verification_checklist && data.verification_checklist.length ? `
             <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(5,150,105,0.3);">
               <strong style="font-size: 0.9rem;">Verification Checklist:</strong>
@@ -1379,11 +1617,54 @@
             ` : ''}
           </div>
         `;
+        const copyBtn = resultBox.querySelector('.copy-manifest-btn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => copyReply(copyBtn, copyBtn.dataset.copy));
+        }
       } catch (err) {
         resultBox.innerHTML = `<div class="error-box">Image analysis failed: ${escapeHtml(err.message)}</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = 'Inspect & Verify';
+      }
+    });
+
+    document.getElementById('provenance-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('prov-submit');
+      const resultBox = document.getElementById('provenance-result');
+      let parsedManifest;
+      try {
+        parsedManifest = JSON.parse(document.getElementById('prov-manifest').value);
+      } catch {
+        resultBox.innerHTML = '<div class="error-box">Manifest must be valid JSON.</div>';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ Verifying...';
+      try {
+        const res = await fetchJson(`${API}/provenance/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: document.getElementById('prov-text').value,
+            manifest: parsedManifest,
+          }),
+        });
+        const boxClass = res.verified ? 'alert-box' : 'error-box';
+        const badge = res.verified ? '✅ Provenance Verified' : `⚠️ ${escapeHtml(res.status || 'Verification Failed')}`;
+        resultBox.innerHTML = `
+          <div class="${boxClass}">
+            <strong>${badge}</strong><br/>
+            <div style="margin-top: 0.4rem; font-size: 0.9rem;">${escapeHtml(res.reason || '')}</div>
+            ${res.publisher ? `<div style="margin-top: 0.3rem; font-size: 0.85rem;"><strong>Publisher:</strong> ${escapeHtml(res.publisher)}</div>` : ''}
+          </div>
+        `;
+      } catch (err) {
+        resultBox.innerHTML = `<div class="error-box">Verification error: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify Signature & Integrity';
       }
     });
 
