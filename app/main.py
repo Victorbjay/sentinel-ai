@@ -6,8 +6,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from app.core.config import settings
-from app.core.database import init_db
+from app.core.database import AsyncSessionLocal, init_db
 from app.core.limiter import limiter, rate_limit_exceeded_handler
+from app.services.knowledge_base import seed_if_empty
 from app.api.v1.router import api_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -15,9 +16,12 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initializes database schema and extensions on application startup."""
+    """Initializes database schema and extensions, then seeds the INEC knowledge base on a fresh database."""
     try:
         await init_db()
+        async with AsyncSessionLocal() as session:
+            if await seed_if_empty(session):
+                print("[Startup] Knowledge base was empty; seeded verified INEC facts.")
     except Exception as e:
         print(f"[Warning] Failed to initialize DB during lifespan: {e}")
     yield

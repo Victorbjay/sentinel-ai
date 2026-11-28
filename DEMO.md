@@ -7,18 +7,12 @@
 docker compose up -d --build
 ```
 
-The system will be ready at **http://localhost:8000**
+The system will be ready at **http://localhost:8000**. On first start it seeds the INEC knowledge base (40 verified facts) automatically.
 
-### 2. Load the INEC Knowledge Base
-```bash
-docker compose exec -e PYTHONPATH=/app api python scripts/seed_db.py
-```
-The database starts empty. Without this step every claim abstains because there are no rules to match against.
-
-### 3. Load Sample Data
+### 2. Load Sample Data
 Once the page loads, click **"Test Platform"** button in the header to load real election-related rumors.
 
-### 4. Explore the Dashboard
+### 3. Explore the Dashboard
 
 #### **Key Metrics (top)**
 - **Reports Checked:** Total claims processed

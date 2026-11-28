@@ -45,15 +45,13 @@ docker compose up -d --build
 
 The API container waits for PostgreSQL to pass its health check, then starts on port 8000. First build takes a few minutes while the embedding model downloads.
 
-**Load the INEC knowledge base.** The database starts empty; without this step every claim abstains because there is nothing to match against.
+On first start the knowledge base is empty, so the app seeds it automatically: 20 verified INEC rules and 20 multilingual voter-FAQ entries (40 facts) with embeddings. The log line `[Startup] Knowledge base was empty; seeded verified INEC facts.` confirms it. To refresh the facts after editing `data/seeds/inec_verified_facts.json`, re-run the seeder; it upserts and is safe to repeat:
 
 ```bash
 docker compose exec -e PYTHONPATH=/app api python scripts/seed_db.py
 ```
 
-This upserts 20 verified INEC rules and 20 multilingual voter-FAQ entries (40 facts) with embeddings. It is safe to re-run.
-
-Then open **http://localhost:8000** and click **Test Platform** in the header. Seven multilingual rumors are ingested, clustered and queued for review.
+Open **http://localhost:8000** and click **Test Platform** in the header. Seven multilingual rumors are ingested, clustered and queued for review.
 
 | URL | What it is |
 |---|---|
@@ -74,11 +72,10 @@ cp .env.example .env            # edit DATABASE_URL to point at your PostgreSQL
 python -m venv venv
 source venv/bin/activate        # Windows: .\venv\Scripts\activate
 pip install -r requirements.txt
-PYTHONPATH=. python scripts/seed_db.py
 uvicorn app.main:app --reload --port 8000
 ```
 
-On Windows PowerShell, set the path with `$env:PYTHONPATH="."` before running the seed script.
+The knowledge base seeds itself on first start. To re-seed later run `PYTHONPATH=. python scripts/seed_db.py` (Windows PowerShell: `$env:PYTHONPATH="."` first).
 
 ## Using the observer console
 
@@ -159,6 +156,7 @@ Ingest  ->  Scrub PII  ->  Detect language  ->  Embed (384-d)
 | `clustering.py` | Assigns each claim to the nearest narrative centroid or opens a new one |
 | `rag.py` | Cosine search over `verified_facts` |
 | `explainer.py` | Rationale, confidence, abstention, multilingual reply drafts; optional Gemini rationale |
+| `knowledge_base.py` | Loads and upserts the INEC rules and voter FAQ; seeds automatically on an empty database |
 | `media_screening.py` | Pillow validation, EXIF inspection, verification checklist; optional Gemini Vision |
 | `provenance.py` | SHA-256 + HMAC-SHA256 content manifests (Track 1C) |
 
@@ -221,7 +219,7 @@ Copy `.env.example` to `.env`. Docker Compose reads `.env` for the variables it 
 ## Tests and evaluation
 
 ```bash
-PYTHONPATH=. pytest tests/ -v          # 20 tests: NLP rules and platform features
+PYTHONPATH=. pytest tests/ -v          # 23 tests: NLP rules, platform features, seed data
 PYTHONPATH=. python scripts/evaluate.py
 ```
 
@@ -235,7 +233,7 @@ app/
   api/v1/endpoints/       health, claims, narratives, facts, reviews, provenance, simulate
   core/                   config, database, security (RBAC, headers), limiter
   models/  schemas/       SQLAlchemy models and Pydantic schemas
-  services/               embeddings, clustering, rag, explainer, media_screening, provenance, nlp/
+  services/               embeddings, clustering, rag, explainer, media_screening, provenance, knowledge_base, nlp/
   static/                 index.html (observer console), logo, favicon
 data/
   seeds/                  inec_verified_facts.json (20 rules)
@@ -277,7 +275,7 @@ See [docs/SAFETY_AND_LIMITATIONS.md](docs/SAFETY_AND_LIMITATIONS.md) for known f
 
 ## Troubleshooting
 
-**Every claim says "No closely matching official INEC rule found."** The knowledge base is empty. Run the seed command from Quick start and check `GET /api/v1/facts/` returns rows.
+**Every claim says "No closely matching official INEC rule found."** The knowledge base is empty. It seeds itself on first start; if `GET /api/v1/facts/` returns no rows, check `docker compose logs api` for a `[Warning]` during startup (usually the database was not ready) and restart the API container or run the seed command from Quick start.
 
 **`ModuleNotFoundError: No module named 'app'` when seeding.** Set `PYTHONPATH` to the repo root (`/app` inside the container, `.` locally).
 
