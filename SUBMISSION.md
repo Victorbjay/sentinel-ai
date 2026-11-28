@@ -256,8 +256,8 @@ docker compose up -d --build
 **Live Demo Notes:**
 - Sample data is pre-loaded
 - Clicking "Reset & Start Fresh" clears demo data (but keeps INEC rules)
-- Observer key for decisions: `sentinel-observer-2026`
-- API rate-limited only by PostgreSQL connections
+- Observer key for decisions: `sentinel-observer-2026` (supports per-reviewer RBAC via `REVIEWER_TOKENS`)
+- API rate-limited with `slowapi` (`20/minute` ingestion/media, `60/minute` search/verify/review, `429` JSON error)
 
 ---
 

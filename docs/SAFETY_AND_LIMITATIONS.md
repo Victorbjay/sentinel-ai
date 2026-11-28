@@ -21,11 +21,12 @@
 No personal voter data is collected. Incoming text is scrubbed for URLs, emails, `@mentions`, Nigerian phone numbers, and 11-digit IDs/NINs prior to persistence. Reporter tags containing emails or phone digits are hashed via `blake2b`.
 
 ## 4. Known limitations
-- `all-MiniLM-L6-v2` embeddings are English-centric; cross-lingual semantic clustering for pure Hausa/Yoruba/Igbo without shared acronyms is limited without a multilingual embedding model or Gemini API translation.
-- Image screening (`POST /api/v1/claims/screen-media`) inspects metadata and guides human verification; it does not perform cryptographic C2PA or forensic pixel-level deepfake detection.
+- `paraphrase-multilingual-MiniLM-L12-v2` significantly improves cross-lingual alignment over `all-MiniLM-L6-v2` (measured 0.65–0.83 cosine similarity across `pcm`/`ha`/`yo`/`ig` BVAS variants), but Nigerian low-resource dialects and heavy code-switching can still under-cluster without domain fine-tuning (e.g., AfroXLMR/AfriBERTa).
+- Image screening (`POST /api/v1/claims/screen-media`) and Track 1C provenance (`POST /api/v1/provenance/*`) inspect EXIF metadata and provide HMAC-SHA256 C2PA-style integrity manifests for Sentinel-issued or registered advisories; they do not verify third-party hardware X.509/PKI C2PA certificates or perform pixel-level deepfake forensics.
+- Rate limiting (`slowapi`) currently uses in-memory storage per process; multi-worker production deployments should point `slowapi` at Redis.
 
 ## 5. Conditions for further testing
-Before any field pilot: independent security audit, reviewer authentication/RBAC on `POST /api/v1/reviews/`, expanded human-annotated Hausa/Yoruba/Igbo test sets, and formal INEC/CSO partner sign-off.
+Before any field pilot: independent security audit, HTTPS/TLS reverse-proxy termination, Redis-backed rate limiting, expanded human-annotated Hausa/Yoruba/Igbo field datasets, WCAG 2.2 AA audit on low-end mobile devices, and formal INEC/CSO partner sign-off.
 
 ## 6. Statement
 "This prototype is not approved for operational electoral deployment." Signed: Victor Okpe (Sentinel AI Labs), 2026-11-26.
