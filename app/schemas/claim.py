@@ -1,14 +1,14 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 from app.models.claim import ClaimStatus, ClaimLanguage
 
 
 class ClaimBase(BaseModel):
-    raw_text: str
-    source_platform: Optional[str] = "web_news"
-    author_anonymized_id: Optional[str] = None
-    spread_score: int = 0
+    raw_text: str = Field(..., min_length=5, max_length=2000)
+    source_platform: Optional[str] = Field(default="web_news", max_length=64)
+    author_anonymized_id: Optional[str] = Field(default=None, max_length=128)
+    spread_score: int = Field(default=0, ge=0, le=100)
     synthetic_media_attached: bool = False
 
 

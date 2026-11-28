@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from typing import List
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.limiter import limiter
 from app.models.verified_fact import VerifiedFact
 from app.schemas.verified_fact import VerifiedFactCreate, VerifiedFactRead, FactSearchQuery
 from app.services.embeddings import generate_embedding
@@ -49,7 +51,8 @@ async def list_verified_facts(
 
 
 @router.post("/search")
-async def search_facts(payload: FactSearchQuery, db: AsyncSession = Depends(get_db)):
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
+async def search_facts(request: Request, payload: FactSearchQuery, db: AsyncSession = Depends(get_db)):
     """Executes pgvector similarity search against verified electoral facts."""
     matches = await search_relevant_facts(
         db,

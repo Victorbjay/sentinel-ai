@@ -1,15 +1,15 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
 from app.models.claim import ClaimStatus
 
 
 class HumanReviewCreate(BaseModel):
-    claim_id: int
-    reviewer_name: str
-    reviewer_role: str = "Accredited Fact-Checker"
+    claim_id: int = Field(..., ge=1)
+    reviewer_name: str = Field(..., min_length=2, max_length=128)
+    reviewer_role: str = Field(default="Accredited Fact-Checker", max_length=128)
     verdict: ClaimStatus
-    rationale: str
-    action_taken: str = "reviewed_and_adjudicated"
+    rationale: str = Field(..., min_length=6, max_length=2000)
+    action_taken: str = Field(default="reviewed_and_adjudicated", max_length=128)
 
 
 class HumanReviewRead(BaseModel):

@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from slowapi.errors import RateLimitExceeded
 from app.core.config import settings
 from app.core.database import init_db
+from app.core.limiter import limiter, rate_limit_exceeded_handler
 from app.api.v1.router import api_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -27,6 +29,8 @@ app = FastAPI(
     description="Sentinel-AI: Real-Time Electoral Misinformation & Narrative Monitoring Engine (#AI4Elections Hackathon Track 1)",
     lifespan=lifespan,
 )
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 # CORS middleware configuration
 app.add_middleware(
@@ -36,6 +40,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Adds baseline HTTP security headers (OWASP hardening)."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return response
 
 # Include API v1 routes
 app.include_router(api_router, prefix=settings.API_V1_STR)

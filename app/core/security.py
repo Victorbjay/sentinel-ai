@@ -1,6 +1,71 @@
+import json
 import secrets
+from typing import Any, Dict, Optional
 from fastapi import Header, HTTPException, status
 from app.core.config import settings
+
+
+def _parse_reviewer_tokens(raw_tokens: str) -> Dict[str, Dict[str, str]]:
+    """Parses optional per-user RBAC tokens from JSON or comma-separated token:role:name entries."""
+    parsed: Dict[str, Dict[str, str]] = {}
+    cleaned = (raw_tokens or "").strip()
+    if not cleaned:
+        return parsed
+
+    if cleaned.startswith("{"):
+        try:
+            data = json.loads(cleaned)
+            if isinstance(data, dict):
+                for tok, meta in data.items():
+                    if isinstance(meta, dict):
+                        parsed[str(tok)] = {
+                            "role": str(meta.get("role") or "accredited_reviewer"),
+                            "name": str(meta.get("name") or ""),
+                        }
+                    else:
+                        parsed[str(tok)] = {"role": str(meta), "name": ""}
+                return parsed
+        except json.JSONDecodeError:
+            return parsed
+
+    for entry in cleaned.split(","):
+        parts = [p.strip() for p in entry.split(":")]
+        if parts and parts[0]:
+            token = parts[0]
+            role = parts[1] if len(parts) > 1 and parts[1] else "accredited_reviewer"
+            name = parts[2] if len(parts) > 2 else ""
+            parsed[token] = {"role": role, "name": name}
+    return parsed
+
+
+def authenticate_reviewer_token(x_reviewer_key: Optional[str]) -> Dict[str, Any]:
+    """
+    Validates reviewer credentials in constant time.
+    Supports per-reviewer RBAC tokens (`REVIEWER_TOKENS`) and legacy shared `REVIEWER_API_KEY`.
+    """
+    presented = (x_reviewer_key or "").strip()
+    token_map = _parse_reviewer_tokens(settings.REVIEWER_TOKENS)
+
+    if presented and token_map:
+        for token, identity in token_map.items():
+            if secrets.compare_digest(presented, token):
+                return {
+                    "role": identity["role"],
+                    "name": identity.get("name") or None,
+                    "auth_mode": "token_rbac",
+                }
+
+    expected = settings.REVIEWER_API_KEY
+    if not expected and not token_map:
+        return {"role": "open_dev", "name": None, "auth_mode": "open_dev"}
+
+    if presented and expected and secrets.compare_digest(presented, expected):
+        return {"role": "accredited_reviewer", "name": None, "auth_mode": "shared_key"}
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or missing X-Reviewer-Key. Accredited observer authorization required.",
+    )
 
 
 async def verify_reviewer_key(
@@ -12,14 +77,18 @@ async def verify_reviewer_key(
 ) -> str:
     """
     Protects Human-in-the-Loop adjudication endpoints from unauthenticated tampering.
-    Uses constant-time comparison against settings.REVIEWER_API_KEY.
+    Returns the authenticated reviewer role string.
     """
-    expected = settings.REVIEWER_API_KEY
-    if not expected:
-        return "open_dev"
-    if not x_reviewer_key or not secrets.compare_digest(x_reviewer_key, expected):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing X-Reviewer-Key. Accredited observer authorization required.",
-        )
-    return "accredited_reviewer"
+    identity = authenticate_reviewer_token(x_reviewer_key)
+    return identity["role"]
+
+
+async def get_verified_reviewer(
+    x_reviewer_key: str = Header(
+        default="",
+        alias="X-Reviewer-Key",
+        description="Accredited fact-checker / observer access key or RBAC token",
+    )
+) -> Dict[str, Any]:
+    """Returns full verified reviewer identity (role, optional name, auth_mode)."""
+    return authenticate_reviewer_token(x_reviewer_key)
