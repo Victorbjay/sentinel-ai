@@ -43,7 +43,7 @@ cd sentinel-ai
 docker compose up -d --build
 ```
 
-The API container waits for PostgreSQL to pass its health check, then starts on port 8000. First build takes a few minutes while the embedding model downloads.
+The first build takes a few minutes: it installs dependencies and downloads the multilingual embedding model into the image, so the running container never needs network access. The API container then waits for PostgreSQL to pass its health check and starts on port 8000.
 
 On first start the knowledge base is empty, so the app seeds it automatically: 20 verified INEC rules and 20 multilingual voter-FAQ entries (40 facts) with embeddings. The log line `[Startup] Knowledge base was empty; seeded verified INEC facts.` confirms it. To refresh the facts after editing `data/seeds/inec_verified_facts.json`, re-run the seeder; it upserts and is safe to repeat:
 
@@ -57,7 +57,7 @@ Open **http://localhost:8000** and click **Test Platform** in the header. Seven 
 |---|---|
 | http://localhost:8000 | Observer console |
 | http://localhost:8000/docs | Swagger UI |
-| http://localhost:8000/api/v1/health | Health check (database, pgvector) |
+| http://localhost:8000/api/v1/health | Health check: database, pgvector, and which embedding backend is loaded |
 
 The demo reviewer key is `sentinel-observer-2026`. The console pre-fills it when you save a verdict.
 
@@ -75,7 +75,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-The knowledge base seeds itself on first start. To re-seed later run `PYTHONPATH=. python scripts/seed_db.py` (Windows PowerShell: `$env:PYTHONPATH="."` first).
+The knowledge base seeds itself on first start. Outside Docker the embedding model is downloaded from Hugging Face on first use, so the first run needs internet access. To re-seed later run `PYTHONPATH=. python scripts/seed_db.py` (Windows PowerShell: `$env:PYTHONPATH="."` first).
 
 ## Using the observer console
 
@@ -274,6 +274,8 @@ See [docs/SAFETY_AND_LIMITATIONS.md](docs/SAFETY_AND_LIMITATIONS.md) for known f
 | [branding/BRAND_GUIDE.md](branding/BRAND_GUIDE.md) | Logo files and colours |
 
 ## Troubleshooting
+
+**The header pill says "Degraded: semantic model not loaded", or `/api/v1/health` reports `status: degraded`.** The embedding model failed to load and the app is using a meaningless hash fallback; it refuses to match rules and routes every claim to manual review until fixed. In Docker this should not happen because the model is baked into the image; rebuild with `docker compose build --no-cache api` and check the build log. Outside Docker, check internet access to Hugging Face on first run and that `EMBEDDING_MODEL_NAME` is a model FastEmbed supports.
 
 **Every claim says "No closely matching official INEC rule found."** The knowledge base is empty. It seeds itself on first start; if `GET /api/v1/facts/` returns no rows, check `docker compose logs api` for a `[Warning]` during startup (usually the database was not ready) and restart the API container or run the seed command from Quick start.
 

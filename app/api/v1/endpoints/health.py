@@ -2,13 +2,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 from app.core.database import get_db
+from app.services.embeddings import FALLBACK_BACKEND, embedding_backend
 
 router = APIRouter()
 
 
 @router.get("/health")
 async def health_check(db: AsyncSession = Depends(get_db)):
-    """Verifies API status and database connectivity with pgvector."""
+    """Verifies API status, database connectivity with pgvector, and which embedding backend is live."""
     db_status = "healthy"
     pgvector_status = "disabled"
     try:
@@ -21,10 +22,19 @@ async def health_check(db: AsyncSession = Depends(get_db)):
     except Exception as e:
         db_status = f"unhealthy: {str(e)}"
 
+    backend = embedding_backend()
+    degraded = backend == FALLBACK_BACKEND
+
     return {
-        "status": "online",
+        "status": "degraded" if degraded else "online",
         "service": "Sentinel-AI",
         "database": db_status,
         "pgvector": pgvector_status,
+        "embeddings": backend,
+        "warning": (
+            "Semantic embedding model is not loaded; clustering and rule matching are disabled "
+            "and every claim is routed to human review."
+            if degraded else None
+        ),
         "mode": "electoral_monitoring",
     }

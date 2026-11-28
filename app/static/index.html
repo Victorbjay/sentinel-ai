@@ -1044,9 +1044,11 @@
       const text = document.getElementById('health-text');
       try {
         const data = await fetchJson(`${API}/health`);
-        const ok = data.status === 'online' && data.pgvector === 'active';
-        dot.classList.toggle('offline', !ok);
-        text.textContent = ok ? 'System Ready' : 'System Check Needed';
+        const dbOk = data.database === 'healthy' && data.pgvector === 'active';
+        const degraded = data.status === 'degraded';
+        dot.classList.toggle('offline', !dbOk || degraded);
+        text.textContent = !dbOk ? 'System Check Needed' : degraded ? 'Degraded: semantic model not loaded' : 'System Ready';
+        if (degraded && data.warning) showGlobalMessage(escapeHtml(data.warning), true);
       } catch {
         dot.classList.add('offline');
         text.textContent = 'System Offline';

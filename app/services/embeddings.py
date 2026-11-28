@@ -1,12 +1,15 @@
 import hashlib
 import logging
 import math
+import os
 import re
 from functools import lru_cache
 from typing import List
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+FALLBACK_BACKEND = "fallback-hash"
 
 
 @lru_cache(maxsize=1)
@@ -20,12 +23,24 @@ def _get_embedding_model():
         from fastembed import TextEmbedding
 
         model_name = settings.EMBEDDING_MODEL_NAME
-        # FastEmbed supports sentence-transformers/all-MiniLM-L6-v2 and BAAI/bge-small-en-v1.5
+        # The Docker image pre-downloads the model into FASTEMBED_CACHE_PATH so startup needs no network.
+        cache_dir = os.environ.get("FASTEMBED_CACHE_PATH")
         logger.info(f"Loading FastEmbed model: {model_name}")
-        return TextEmbedding(model_name=model_name)
+        return TextEmbedding(model_name=model_name, cache_dir=cache_dir)
     except Exception as e:
         logger.warning(f"FastEmbed unavailable ({e}); falling back to deterministic hash embeddings.")
         return None
+
+
+def embedding_backend() -> str:
+    """Active backend name, so health checks and the explainer can flag a degraded deployment."""
+    if _get_embedding_model() is None:
+        return FALLBACK_BACKEND
+    return f"fastembed:{settings.EMBEDDING_MODEL_NAME}"
+
+
+def semantic_model_available() -> bool:
+    return _get_embedding_model() is not None
 
 
 def _fallback_deterministic_embedding(text: str, dim: int = 384) -> List[float]:

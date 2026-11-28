@@ -3,6 +3,7 @@ from typing import List, Dict, Any, Optional
 import httpx
 from app.core.config import settings
 from app.models.claim import ClaimLanguage
+from app.services.embeddings import semantic_model_available
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +111,11 @@ async def generate_explainability_brief(
     - multilingual_clarifications (draft public advisories)
     - guardrail_notice (strict HITL reminder)
     """
+    # Hash-fallback embeddings carry no meaning, so any "match" they produce must not reach a reviewer as evidence.
+    semantic_ok = semantic_model_available()
+    if not semantic_ok:
+        matched_facts = []
+
     top_fact = matched_facts[0] if matched_facts else None
     top_sim = float(top_fact.get("similarity_score") or 0.0) if top_fact else 0.0
 
@@ -121,6 +127,11 @@ async def generate_explainability_brief(
     llm_rationale = await _try_gemini_rationale(cleaned_text, matched_facts, risk_score)
     if llm_rationale:
         rationale = llm_rationale
+    elif not semantic_ok:
+        rationale = (
+            "Semantic embedding model is not loaded, so automated rule matching is unavailable. "
+            "This claim requires manual verification by an accredited observer."
+        )
     elif should_abstain:
         rationale = (
             "No closely matching official INEC rule found. This claim requires manual verification by an accredited "
