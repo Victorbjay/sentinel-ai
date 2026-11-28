@@ -9,10 +9,16 @@ docker compose up -d --build
 
 The system will be ready at **http://localhost:8000**
 
-### 2. Load Sample Data
+### 2. Load the INEC Knowledge Base
+```bash
+docker compose exec -e PYTHONPATH=/app api python scripts/seed_db.py
+```
+The database starts empty. Without this step every claim abstains because there are no rules to match against.
+
+### 3. Load Sample Data
 Once the page loads, click **"Test Platform"** button in the header to load real election-related rumors.
 
-### 3. Explore the Dashboard
+### 4. Explore the Dashboard
 
 #### **Key Metrics (top)**
 - **Reports Checked:** Total claims processed
@@ -144,26 +150,31 @@ Fact-Checker Decision (audit trail immutable)
 
 ## Example Scenarios
 
+These are real outputs from the running system with the knowledge base seeded.
+
 ### Scenario 1: BVAS Machine Rumor
 **Input:** "Dem say BVAS don spoil for PU 014 Eti-Osa, make una go house!"
-- **Detected Language:** Pidgin
-- **Risk Score:** 65% (plausible technical claim)
-- **Matched Rule:** "BVAS Accreditation" (Section 47, Electoral Act)
-- **Suggested Reply:** [Ready-to-share fact-check in Pidgin]
+- **Detected Language:** Pidgin (`pcm`)
+- **Risk Score:** 85%
+- **Matched Rule:** "BVAS Accreditation" at 50% similarity — Electoral Act 2022, Section 47(2)-(3)
+- **AI Confidence:** 62% — flagged for review, not abstained
+- **Suggested Reply:** Pidgin and Hausa fact-check drafts quoting the rule and its source
 
-### Scenario 2: Queue Cutoff Misinformation
-**Input:** "Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi."
-- **Detected Language:** Hausa
-- **Risk Score:** 45% (partially accurate—voters in queue get to vote after 2:30)
-- **Matched Rule:** "Voting Hours & Queue" (Regulation 32)
-- **Verdict Options:** Misleading (voters in queue still vote) or Confirm True (depends on framing)
-
-### Scenario 3: IReV Portal Rumor
+### Scenario 2: IReV Portal Rumor
 **Input:** "IReV portal is down so polling unit Form EC8A results are invalid."
 - **Detected Language:** English
-- **Risk Score:** 72% (threatens legitimacy)
-- **Matched Rule:** "IReV Portal" + "Result Transmission" (Section 60, Electoral Act)
-- **Analysis:** False—IReV is 24/7 public portal; results legality depends on physical EC8A forms, not portal uptime
+- **Risk Score:** 60%
+- **Matched Rule:** "Result Transmission & IReV" at 47% similarity — Electoral Act 2022, Section 60
+- **AI Confidence:** 52% — flagged for review
+- **What the rule says:** IReV is a public viewing portal; the legally binding result is the physical Form EC8A signed at the polling unit
+
+### Scenario 3: Queue Cutoff Claim (abstention)
+**Input:** "Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi."
+- **Detected Language:** Hausa (`ha`)
+- **Risk Score:** 85%
+- **Matched Rule:** none above threshold
+- **AI Confidence:** 30% — below the 48% abstention threshold
+- **Outcome:** Queued for manual verification with the message "No closely matching official INEC rule found." This is the system declining to guess.
 
 ---
 

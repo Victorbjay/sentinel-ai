@@ -1,265 +1,296 @@
 # Sentinel-AI
 
-> **Real-Time Electoral Misinformation & Narrative Monitoring Engine**  
-> *Developed for the **#AI4Elections Hackathon**·** Built by Sentinel AI Labs
+[![CI](https://github.com/Victorbjay/sentinel-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Victorbjay/sentinel-ai/actions/workflows/ci.yml)
 
----
+**Real-time election rumor intelligence for accredited observers.**
+Built for the #AI4Elections Hackathon, Track 1: AI and Trustworthy Electoral Information.
 
-## **What is Sentinel-AI?**
+Sentinel-AI ingests election-related posts in English, Nigerian Pidgin, Hausa, Yoruba and Igbo, clusters them into narratives, cross-references each one against Electoral Act 2022 and INEC regulations using vector search, and places the result in a review queue. The AI triages; an accredited observer makes every verdict, and every verdict is written to an immutable audit trail.
 
-Sentinel-AI is an **election observer platform** that helps accredited fact-checkers spot emerging election misinformation, cluster related narratives, and verify claims against official INEC rules—all in real-time, with **no autonomous decisions**. Every finding is explained, every decision is audited, and every reviewer is in control.
+**Highlights**
 
-### **For Judges: What Makes This Win?**
-- 🌍 **Multilingual from day 1** (English, Pidgin, Hausa, Yoruba, Igbo)
-- 🧠 **Semantic clustering** (vectors, not keyword matching)
-- 📋 **Official integration** (Electoral Act 2022, INEC regulations)
-- 👤 **Human-centered** (observers make final calls, not AI)
-- 🔒 **Privacy by design** (NDPA 2023 compliant)
-- 📱 **Low-bandwidth UI** (pure HTML, works on slow networks)
+- Five Nigerian languages in one pipeline, with multilingual embeddings (`paraphrase-multilingual-MiniLM-L12-v2`, 384-d, ONNX, runs offline)
+- Semantic narrative clustering with `pgvector`: 300 synthetic claims collapse into 4 narratives
+- Vector RAG against a 20-rule INEC knowledge base, each rule cited by section
+- Confidence-based abstention: 55/55 unverifiable claims deferred to a human
+- Track 1C content provenance (SHA-256 + HMAC manifests) and Track 1D media screening
+- NDPA 2023 scrubbing before storage, per-reviewer RBAC, rate limiting, security headers
+- Low-bandwidth observer console in plain HTML/CSS/JS
 
----
+## Contents
 
-## 👥 Team
-- **Victor Okpe** — Backend & Systems Lead
-- **Jezreal Momoh** — AI & Software Engineering  
-- **Joy Umofia** — Product & Design
+- [Quick start (Docker)](#quick-start-docker)
+- [Running without Docker](#running-without-docker)
+- [Using the observer console](#using-the-observer-console)
+- [What the pipeline returns](#what-the-pipeline-returns)
+- [How it works](#how-it-works)
+- [API](#api)
+- [Configuration](#configuration)
+- [Tests and evaluation](#tests-and-evaluation)
+- [Project structure](#project-structure)
+- [Security and responsible AI](#security-and-responsible-ai)
+- [Documentation](#documentation)
+- [Troubleshooting](#troubleshooting)
+- [Team and license](#team-and-license)
 
----
+## Quick start (Docker)
 
-## ⚡ Quick Start (2 minutes)
+Prerequisites: Docker Desktop (or Docker Engine with the Compose plugin) and Git.
 
-### Start the Platform
 ```bash
+git clone https://github.com/Victorbjay/sentinel-ai.git
+cd sentinel-ai
 docker compose up -d --build
 ```
 
-Open **http://localhost:8000** in your browser.
+The API container waits for PostgreSQL to pass its health check, then starts on port 8000. First build takes a few minutes while the embedding model downloads.
 
-### Load Sample Data
-Click the **"Test Platform"** button to load election-related rumors.
+**Load the INEC knowledge base.** The database starts empty; without this step every claim abstains because there is nothing to match against.
 
-### Explore
-1. **Left panel:** Submit rumors, search INEC rules, see trending narratives
-2. **Right panel:** Review reports in queue
-3. **Click any report:** See AI rationale, matched rules, multilingual replies, save your decision
-
-**[→ Full Demo Guide](DEMO.md)**
-
----
-
-## 🏛️ Problem & Solution
-
-### The Problem
-- Viral misinformation spreads faster than manual debunking
-- By the time one claim is refuted, the narrative already shaped public perception
-- Needs: **early detection**, **semantic clustering**, **verified fact-checking**, **observer transparency**
-
-### Our Solution
-**Sentinel-AI** provides:
-1. **Early Narrative Clustering** — detects emerging disinformation trends
-2. **Vector RAG Verification** — cross-references claims against official INEC regulations
-3. **Multilingual Ingestion** — handles Nigerian languages natively
-4. **Human-in-the-Loop** — no autonomous declarations; observers decide everything
-5. **NDPA 2023 Compliance** — strict privacy protections
-
----
-
-## 🏗️ Architecture
-
-```
-Claim Ingestion
-    ↓ (clean, detect language)
-Semantic Embedding (FastEmbed 384-dim)
-    ↓ (cluster with pgvector)
-Narrative Clustering (cosine similarity @0.52)
-    ↓ (search against official facts)
-Vector RAG Search (INEC rules)
-    ↓ (calculate risk score)
-Priority Triage
-    ↓ (send to)
-Human Review Queue (pending_human_review)
-    ↓ (observer makes final call)
-Immutable Audit Trail
-```
-
-### Data Model
-- **`claims`** — Ingested posts with embeddings, language, risk_score, status
-- **`narratives`** — Clustered narrative centroids with threat_level and velocity
-- **`verified_facts`** — INEC regulations, Electoral Act 2022, multilingual FAQs with embeddings
-- **`human_reviews`** — Immutable audit trail of observer decisions
-
-### Tech Stack
-- **Backend:** Python 3.11, FastAPI (async)
-- **Database:** PostgreSQL 16 + pgvector
-- **Embeddings:** FastEmbed (`paraphrase-multilingual-MiniLM-L12-v2`, 384-dim ONNX)
-- **NLP:** Multilingual preprocessor, risk scoring
-- **Frontend:** Vanilla HTML/CSS/JS (zero dependencies, low-bandwidth)
-- **Containerization:** Docker + Docker Compose
-
----
-
-## 🛡️ Security & Compliance
-
-| Feature | Implementation |
-|---------|-----------------|
-| **Privacy (NDPA 2023)** | URLs, emails, phone numbers, NIDs scrubbed; hashed reporter tags |
-| **No Autonomous Declarations** | System never declares winners or fraud; observers always decide |
-| **Explainability** | Every flag includes transparent rationale + matched rules |
-| **Auditability** | Complete timestamped trail of all decisions |
-| **Reviewer Auth** | X-Reviewer-Key header + access control |
-| **No Live System Access** | Isolated from INEC BVAS/IReV/voter register infrastructure |
-
----
-
-## 📊 Key Features
-
-### 1. Real-Time Monitoring Dashboard
-- **KPI Cards:** Reports checked, pending review, trending narratives, urgent alerts
-- **Low-bandwidth design:** Works on slow connections
-
-### 2. Multilingual Claim Ingestion
-- Paste text from WhatsApp, Twitter, Facebook, Telegram, blogs
-- Auto-detects: English, Pidgin, Hausa, Yoruba, Igbo
-- Cleans and normalizes text
-- Generates semantic embedding
-- Calculates risk score
-- Groups with related narratives
-
-### 3. Semantic Narrative Clustering
-- Vectors, not keywords (catches variants like "BVAS spoil" = "BVAS broken")
-- Real-time velocity and volume tracking
-- Click to filter reports by narrative theme
-
-### 4. Vector RAG: Search Official INEC Facts
-- Query: "BVAS", "IReV", "2:30 PM", "PVC", etc.
-- Returns: Matched Electoral Act sections + regulations + FAQs
-- Confidence score for each match
-
-### 5. Election Media Screening
-- Upload screenshots and flyers
-- EXIF metadata extraction
-- Vision-based content analysis
-- Verification checklist generation
-
-### 6. Human-in-the-Loop Review Workflow
-- **For each report:** See AI reasoning, matched rules, risk metrics
-- **Ready-to-share replies:** Fact-checks in 5 languages, copy buttons
-- **Make a decision:** False / Misleading / True / Unsure
-- **Audit trail:** All decisions timestamped with rationale
-
----
-
-## 🎯 Example Workflows
-
-### Scenario 1: BVAS Machine Rumor (Pidgin)
-```
-📝 Input: "Dem say BVAS don spoil for PU 014 Eti-Osa, make una go house!"
-
-✅ Detected: Pidgin
-⚠️ Risk Score: 65% (plausible technical claim)
-📋 Matched Rule: "BVAS Accreditation" (Electoral Act 2022, Section 47)
-  → "BVAS machines are programmed with read-only firmware deployed before election..."
-
-💬 Ready-to-Share Reply (Pidgin):
-  "BVAS don secure well-well. Dem program am before election with protections..."
-
-👤 Observer Decides:
-  → ❌ Debunk (or mark as Misleading/Verify)
-  → "BVAS tested before each election; backup procedures exist per Regulation 15"
-  → Decision saved to audit trail
-```
-
-### Scenario 2: Queue Cutoff Misinformation (Hausa)
-```
-📝 Input: "Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi."
-   (Election officials close the box at 2:30 even though people are still in line)
-
-✅ Detected: Hausa
-⚠️ Risk Score: 45% (partially accurate—needs nuance)
-📋 Matched Rule: "Voting Hours & Queue" (Regulation 32)
-  → "Any voter present in queue at 2:30 PM must be allowed to vote until last person in line has voted."
-
-👤 Observer Decides:
-  → ⚠️ Misleading (the claim omits that queue voters still vote)
-  → "Per Regulation 32, voters in queue at 2:30 PM must vote. Poll officials cannot lock box until all queue voters cast votes."
-```
-
----
-
-## 🚀 Deployment
-
-### **Docker (Recommended)**
 ```bash
-docker compose up -d --build
+docker compose exec -e PYTHONPATH=/app api python scripts/seed_db.py
 ```
 
-### **Local (Development)**
+This upserts 20 verified INEC rules and 20 multilingual voter-FAQ entries (40 facts) with embeddings. It is safe to re-run.
+
+Then open **http://localhost:8000** and click **Test Platform** in the header. Seven multilingual rumors are ingested, clustered and queued for review.
+
+| URL | What it is |
+|---|---|
+| http://localhost:8000 | Observer console |
+| http://localhost:8000/docs | Swagger UI |
+| http://localhost:8000/api/v1/health | Health check (database, pgvector) |
+
+The demo reviewer key is `sentinel-observer-2026`. The console pre-fills it when you save a verdict.
+
+To clear demo claims and start over, click **Reset & Start Fresh** (or `POST /api/v1/simulate/reset`). Verified facts are preserved.
+
+## Running without Docker
+
+You need Python 3.11+ and a PostgreSQL 16 server with the `pgvector` extension available (`CREATE EXTENSION vector` is run for you on startup, but the extension must be installed on the server).
+
 ```bash
+cp .env.example .env            # edit DATABASE_URL to point at your PostgreSQL
 python -m venv venv
-source venv/bin/activate  # or .\venv\Scripts\activate on Windows
+source venv/bin/activate        # Windows: .\venv\Scripts\activate
 pip install -r requirements.txt
+PYTHONPATH=. python scripts/seed_db.py
 uvicorn app.main:app --reload --port 8000
 ```
 
-### **Environment Variables** (`.env`)
-```env
-DATABASE_URL=postgresql+asyncpg://sentinel:sentinel_secure_pass@db:5432/sentinel_db
-REVIEWER_API_KEY=sentinel-observer-2026
-GEMINI_API_KEY=your-key-here  # Optional for media vision
-ENVIRONMENT=production
-DEBUG=False
+On Windows PowerShell, set the path with `$env:PYTHONPATH="."` before running the seed script.
+
+## Using the observer console
+
+The console at `/` is a single page with no build step or external dependencies.
+
+**Metrics row** — reports checked, pending review, trending narratives, urgent alerts. Counts come from `GET /api/v1/claims/stats`.
+
+**Left column**
+
+1. **Check a post or rumor** — paste any text (WhatsApp forward, tweet, blog excerpt). Pick the source platform and an observer tag (no personal data). Sample chips load a Pidgin, English and Yoruba claim.
+2. **Screen election media** — upload a screenshot or flyer (max 5 MB). Returns image metadata, EXIF cues, a verification checklist, and a Track 1C provenance manifest you can copy.
+3. **Search official INEC facts** — vector search over the knowledge base. Try `BVAS`, `IReV`, `2:30 PM`, `PVC`.
+4. **Trending narratives** — the clusters, with threat level, volume and velocity. Click one to filter the queue to that narrative.
+
+**Right column: Reports queue** — sort by risk or recency, filter by status. **Review & Decide** opens the analysis for a report.
+
+**Review dialog**
+
+- What was reported, why it was flagged, AI confidence, and whether the system abstained
+- Matched INEC rules with similarity scores and source citations
+- Ready-to-share replies in English, Pidgin, Hausa, Yoruba and Igbo, with copy buttons
+- Your decision: Debunked, Misleading, Confirmed True, or Not Sure Yet, plus a short rationale, saved under your reviewer key
+- Review history for the report
+
+## What the pipeline returns
+
+Real outputs from the running system against the seeded knowledge base. Risk is computed from the text; priority also factors in spread and attached media.
+
+**Pidgin, matched** — `Dem say BVAS don spoil for PU 014 Eti-Osa, make una go house!`
+
+| Field | Value |
+|---|---|
+| Language | `pcm` |
+| Risk score | 0.85 |
+| Matched rule | BVAS Accreditation (similarity 0.50) |
+| Source | Electoral Act 2022, Section 47(2)-(3) / INEC Regulations & Guidelines |
+| Confidence | 0.62, flagged for review |
+
+**English, matched** — `IReV portal is down so polling unit Form EC8A results are invalid.`
+
+| Field | Value |
+|---|---|
+| Language | `en` |
+| Risk score | 0.60 |
+| Matched rule | Result Transmission & IReV (similarity 0.47) |
+| Source | INEC Public Clarification on IReV & Electoral Act 2022, Section 60 |
+| Confidence | 0.52, flagged for review |
+
+**Hausa, abstained** — `Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi.`
+
+| Field | Value |
+|---|---|
+| Language | `ha` |
+| Risk score | 0.85 |
+| Matched rule | none above threshold |
+| Confidence | 0.30, below the 0.48 abstention threshold |
+| Outcome | Queued with "No closely matching official INEC rule found. This claim requires manual verification by an accredited observer." |
+
+The third case is deliberate: when the system is not confident it says so and hands the claim to a human rather than guessing.
+
+## How it works
+
+```
+Ingest  ->  Scrub PII  ->  Detect language  ->  Embed (384-d)
+   ->  Cluster (pgvector cosine, threshold 0.52)
+   ->  Match INEC rules (vector RAG)
+   ->  Score risk and triage priority
+   ->  Explain (rationale, confidence, abstain below 0.48)
+   ->  pending_human_review  ->  Observer verdict  ->  Audit log
 ```
 
-### **API Endpoints**
-- `POST /api/v1/claims/` — Ingest a claim (rate-limited, NDPA-scrubbed)
-- `POST /api/v1/claims/screen-media` — Screen media EXIF & generate Track 1C manifest
-- `POST /api/v1/provenance/sign` & `/verify` — Sign or verify Track 1C content provenance
-- `GET /api/v1/claims/stats` — Dashboard metrics
-- `GET /api/v1/narratives/` — List trending narratives
-- `POST /api/v1/facts/search` — Vector search INEC rules
-- `POST /api/v1/reviews/` — Save reviewer decision (RBAC / `X-Reviewer-Key`)
-- `POST /api/v1/simulate/run` — Load demo data
-- `GET /docs` — Swagger UI
+**Services** (`app/services/`)
 
----
+| Module | Role |
+|---|---|
+| `nlp/multilingual.py` | Normalisation, Nigerian-language lexicons, language detection, PII scrubbing, risk and priority scoring, acronym de-obfuscation |
+| `embeddings.py` | FastEmbed ONNX embeddings, L2-normalised |
+| `clustering.py` | Assigns each claim to the nearest narrative centroid or opens a new one |
+| `rag.py` | Cosine search over `verified_facts` |
+| `explainer.py` | Rationale, confidence, abstention, multilingual reply drafts; optional Gemini rationale |
+| `media_screening.py` | Pillow validation, EXIF inspection, verification checklist; optional Gemini Vision |
+| `provenance.py` | SHA-256 + HMAC-SHA256 content manifests (Track 1C) |
 
-## 📚 Documentation
+**Data model** (PostgreSQL 16 + pgvector)
 
-- **[DEMO.md](DEMO.md)** — Interactive walkthrough for judges (5 min)
-- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Technical deep-dive
-- **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)** — Full REST endpoint & rate-limit contract
-- **[docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md)** — Per-language & adversarial benchmark metrics
-- **[Swagger UI](http://localhost:8000/docs)** — Live API docs (after `docker compose up`)
+| Table | Contents |
+|---|---|
+| `claims` | Redacted text, language, risk and spread scores, triage priority, 384-d embedding, status |
+| `narratives` | Cluster centroid embedding, volume, velocity, threat level |
+| `verified_facts` | INEC rules and FAQ entries with embeddings and source citations |
+| `human_reviews` | Append-only audit of reviewer verdicts |
 
----
+**Stack:** Python 3.11, FastAPI, SQLAlchemy 2 (asyncpg), PostgreSQL 16 + pgvector, FastEmbed, Pillow, slowapi, Docker Compose. Frontend is vanilla HTML/CSS/JS.
 
-## 🏆 Why Sentinel-AI Wins
+## API
 
-| Criterion | What We Built |
-|-----------|----------------|
-| **Addresses Brief** | Real-time misinformation detection + human-verified fact-checking |
-| **Multilingual** | 5 Nigerian languages natively (not English-only) |
-| **Vector AI** | Semantic clustering catches narrative variants |
-| **Official Integration** | Every claim cross-referenced against Electoral Act 2022 + INEC guidelines |
-| **Responsible AI** | No autonomous decisions; observers always in control |
-| **Privacy** | NDPA 2023 compliant; no personal data stored |
-| **Accessible** | Low-bandwidth UI; works on slow networks |
-| **Production-Ready** | Docker deployment, audit trails, error handling |
+Base path `/api/v1`. Interactive docs at `/docs`. Full contract in [docs/API_REFERENCE.md](docs/API_REFERENCE.md).
 
----
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Service, database and pgvector status |
+| GET | `/info` | Project metadata and links |
+| POST | `/claims/` | Ingest a claim; returns triage, cluster, matched facts and explanation |
+| GET | `/claims/` | List claims (`status`, `cluster_id`, `sort_by`, `limit`) |
+| GET | `/claims/stats` | Dashboard counts |
+| GET | `/claims/{claim_id}` | One claim with verification details |
+| POST | `/claims/screen-media` | Screen an uploaded image; returns metadata, checklist and provenance manifest |
+| GET | `/narratives/` | Trending narrative clusters |
+| GET | `/narratives/{narrative_id}` | One narrative |
+| GET | `/facts/` | List verified facts |
+| POST | `/facts/search` | Vector search over verified facts (`query_text`, `top_k`) |
+| POST | `/reviews/` | Record a reviewer verdict (requires `X-Reviewer-Key`) |
+| GET | `/reviews/claim/{claim_id}` | Review history for a claim |
+| POST | `/provenance/sign` | Issue a content manifest for a payload |
+| POST | `/provenance/verify` | Verify a manifest |
+| POST | `/provenance/verify-file` | Verify an uploaded file against a manifest |
+| POST | `/simulate/run` | Load the seven-claim demo feed (idempotent) |
+| POST | `/simulate/reset` | Delete demo claims and clusters; keeps facts |
 
-## 📄 License
+**Authentication.** `POST /reviews/` requires the `X-Reviewer-Key` header. It accepts the shared `REVIEWER_API_KEY` or any per-reviewer token from `REVIEWER_TOKENS`; the resolved identity is bound to the audit record.
 
-Apache 2.0 — Built for the #AI4Elections Hackathon
+**Rate limits.** Ingestion and media screening: 20 requests/minute. Search, verify and review: 60 requests/minute. Exceeding a limit returns a structured `429`.
 
----
+## Configuration
 
-## 🙏 Acknowledgments
+Copy `.env.example` to `.env`. Docker Compose reads `.env` for the variables it references and supplies working defaults otherwise.
 
-- **Rise Networks** — Hackathon host
-- **INEC** — Electoral Act 2022, Regulations, official datasets
-- **Community** — Multilingual FAQ and misinformation examples
+| Variable | Default | Notes |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+asyncpg://sentinel:sentinel_secure_pass@localhost:5432/sentinel_db` | Compose overrides the host to `db` |
+| `REVIEWER_API_KEY` | `sentinel-observer-2026` | Shared reviewer key; change it outside demos |
+| `REVIEWER_TOKENS` | empty | Per-reviewer tokens, `token:role:name` entries separated by commas |
+| `RATE_LIMIT_DEFAULT` | `60/minute` | Search, verify, review |
+| `RATE_LIMIT_INGEST` | `20/minute` | Claim ingestion and media screening |
+| `EMBEDDING_MODEL_NAME` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | 384-d; changing the model requires re-seeding |
+| `GEMINI_API_KEY` | empty | Optional. Enables Gemini rationale and Gemini Vision in media screening |
+| `ALLOWED_ORIGINS` | `["http://localhost:3000","http://localhost:8000"]` | CORS |
+| `SECRET_KEY` | placeholder | Set a real value outside demos |
 
----
+## Tests and evaluation
 
-**Questions?** See [DEMO.md](DEMO.md) or check the [API Docs](http://localhost:8000/docs)
+```bash
+PYTHONPATH=. pytest tests/ -v          # 20 tests: NLP rules and platform features
+PYTHONPATH=. python scripts/evaluate.py
+```
+
+Neither needs a database. `evaluate.py` runs the 300-claim official synthetic set plus the 30-claim Hausa/Yoruba/Igbo set, compares against a 5-fold TF-IDF baseline, and reports per-language precision/recall/F1, cluster compression, abstention rate, cross-lingual similarity and adversarial consistency. Results are recorded in [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). GitHub Actions runs both on every push and pull request.
+
+## Project structure
+
+```
+app/
+  main.py                 FastAPI app, lifespan, static console
+  api/v1/endpoints/       health, claims, narratives, facts, reviews, provenance, simulate
+  core/                   config, database, security (RBAC, headers), limiter
+  models/  schemas/       SQLAlchemy models and Pydantic schemas
+  services/               embeddings, clustering, rag, explainer, media_screening, provenance, nlp/
+  static/                 index.html (observer console), logo, favicon
+data/
+  seeds/                  inec_verified_facts.json (20 rules)
+  official/               synthetic claim set (300) and multilingual voter FAQ
+  test/                   Hausa/Yoruba/Igbo test claims (30)
+docs/                     architecture, API reference, evaluation, model card, datasheet, pitch deck
+scripts/                  seed_db.py, evaluate.py
+tests/                    pytest suites
+branding/                 logo SVGs and brand guide
+```
+
+## Security and responsible AI
+
+- **No autonomous declarations.** The system never declares a winner, never labels a claim or image as true or fake on its own, and abstains below a confidence threshold.
+- **NDPA 2023.** URLs, emails, `@handles`, phone numbers and 11-digit identifiers are removed before persistence; reporter tags containing emails or digits are hashed with blake2b.
+- **Explainability.** Every flag carries the matched rule, its citation, a similarity score, a confidence score and a plain-language rationale.
+- **Auditability.** Reviewer verdicts are append-only and bound to a verified reviewer identity.
+- **Isolation.** No connection to BVAS, IReV or the voter register. Inputs are public posts or synthetic data.
+- **Hardening.** Per-endpoint rate limits, OWASP security headers, strict Pydantic bounds, Pillow image validation, HMAC-signed provenance manifests.
+
+See [docs/SAFETY_AND_LIMITATIONS.md](docs/SAFETY_AND_LIMITATIONS.md) for known failure modes.
+
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| [DEMO.md](DEMO.md) | Step-by-step walkthrough of the console |
+| [SUBMISSION.md](SUBMISSION.md) | Hackathon submission brief |
+| [docs/Sentinel-AI-Pitch.pptx](docs/Sentinel-AI-Pitch.pptx) | Ten-slide pitch deck with speaker notes |
+| [docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md) | Problem framing |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design and storage boundaries |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Endpoint contracts and rate limits |
+| [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | How the pipeline was designed and tuned |
+| [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md) | Benchmark results |
+| [docs/MODEL_CARD.md](docs/MODEL_CARD.md) | Embedding model and scoring card |
+| [docs/DATASHEET.md](docs/DATASHEET.md) | Datasets used |
+| [docs/SAFETY_AND_LIMITATIONS.md](docs/SAFETY_AND_LIMITATIONS.md) | Guardrails and limitations |
+| [branding/BRAND_GUIDE.md](branding/BRAND_GUIDE.md) | Logo files and colours |
+
+## Troubleshooting
+
+**Every claim says "No closely matching official INEC rule found."** The knowledge base is empty. Run the seed command from Quick start and check `GET /api/v1/facts/` returns rows.
+
+**`ModuleNotFoundError: No module named 'app'` when seeding.** Set `PYTHONPATH` to the repo root (`/app` inside the container, `.` locally).
+
+**Port 8000 already in use.** Change the host port in `docker-compose.yml` (`"8000:8000"` to `"8080:8000"`) and open that port instead.
+
+**API container restarts or health shows database unhealthy.** PostgreSQL may still be initialising; wait for `docker compose ps` to show `sentinel_postgres` healthy, then `docker compose logs api`.
+
+**Media screening says metadata only.** Gemini Vision is optional. Set `GEMINI_API_KEY` in `.env` and restart the API container to enable OCR and visual cues.
+
+**Changed `EMBEDDING_MODEL_NAME`.** Re-run `scripts/seed_db.py` so stored fact embeddings match the new model, and reset demo claims.
+
+## Team and license
+
+Sentinel AI Labs: Victor Okpe (backend and systems), Jezreal Momoh (AI and software engineering), Joy Umofia (product and design).
+
+Apache 2.0. Built for the #AI4Elections Hackathon hosted by Rise Networks with INEC and partners. Electoral Act 2022 and INEC regulations are the authoritative sources for the knowledge base.
