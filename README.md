@@ -110,9 +110,9 @@ Real outputs from the running system against the seeded knowledge base. Risk is 
 |---|---|
 | Language | `pcm` |
 | Risk score | 0.85 |
-| Matched rule | BVAS Accreditation (similarity 0.50) |
+| Matched rule | BVAS Accreditation (similarity 0.62) |
 | Source | Electoral Act 2022, Section 47(2)-(3) / INEC Regulations & Guidelines |
-| Confidence | 0.62, flagged for review |
+| Confidence | 0.70, flagged for review |
 
 **English, matched** — `IReV portal is down so polling unit Form EC8A results are invalid.`
 
@@ -120,21 +120,31 @@ Real outputs from the running system against the seeded knowledge base. Risk is 
 |---|---|
 | Language | `en` |
 | Risk score | 0.60 |
-| Matched rule | Result Transmission & IReV (similarity 0.47) |
+| Matched rule | Result Transmission & IReV (similarity 0.50) |
 | Source | INEC Public Clarification on IReV & Electoral Act 2022, Section 60 |
-| Confidence | 0.52, flagged for review |
+| Confidence | 0.53, flagged for review |
 
-**Hausa, abstained** — `Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi.`
+**Hausa, low-confidence match** — `Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi.`
 
 | Field | Value |
 |---|---|
 | Language | `ha` |
 | Risk score | 0.85 |
-| Matched rule | none above threshold |
-| Confidence | 0.30, below the 0.48 abstention threshold |
+| Matched rule | Voting Hours & Queue (similarity 0.29, retrieved cross-lingually from an English-language rule) |
+| Source | INEC Regulations and Guidelines for the Conduct of Elections |
+| Confidence | 0.48, exactly at the abstention threshold; shown to the reviewer as a 48% match |
+
+**English, abstained** — `I heard something is wrong with the new voting app`
+
+| Field | Value |
+|---|---|
+| Language | `en` |
+| Risk score | 0.20 |
+| Nearest fact | Voter FAQ: Misinformation (similarity 0.57), but the claim names no concrete electoral mechanism |
+| Confidence | 0.44, below the 0.48 abstention threshold |
 | Outcome | Queued with "No closely matching official INEC rule found. This claim requires manual verification by an accredited observer." |
 
-The third case is deliberate: when the system is not confident it says so and hands the claim to a human rather than guessing.
+The last case is deliberate: when the signal is weak the system says so and hands the claim to a human rather than guessing. Confidence combines rule similarity (65%) and risk score (35%), so a vague, low-risk claim abstains even when a loosely related FAQ entry exists.
 
 ## How it works
 
@@ -275,7 +285,7 @@ See [docs/SAFETY_AND_LIMITATIONS.md](docs/SAFETY_AND_LIMITATIONS.md) for known f
 
 ## Troubleshooting
 
-**The header pill says "Degraded: semantic model not loaded", or `/api/v1/health` reports `status: degraded`.** The embedding model failed to load and the app is using a meaningless hash fallback; it refuses to match rules and routes every claim to manual review until fixed. In Docker this should not happen because the model is baked into the image; rebuild with `docker compose build --no-cache api` and check the build log. Outside Docker, check internet access to Hugging Face on first run and that `EMBEDDING_MODEL_NAME` is a model FastEmbed supports.
+**The header pill says "Degraded: semantic model not loaded", or `/api/v1/health` reports `status: degraded`.** The embedding model failed to load and the app is using a meaningless hash fallback; it refuses to match rules and routes every claim to manual review until fixed. The usual cause is an old `.env` that still sets `EMBEDDING_MODEL_NAME=sentence-transformers/all-MiniLM-L6-v2`: the Docker image runs offline and only contains the multilingual model, so any other name cannot load. Remove or update that line (the default is correct) and restart the API container. If the name is right, rebuild with `docker compose build --no-cache api` and read the build log. Outside Docker, check internet access to Hugging Face on first run.
 
 **Every claim says "No closely matching official INEC rule found."** The knowledge base is empty. It seeds itself on first start; if `GET /api/v1/facts/` returns no rows, check `docker compose logs api` for a `[Warning]` during startup (usually the database was not ready) and restart the API container or run the seed command from Quick start.
 

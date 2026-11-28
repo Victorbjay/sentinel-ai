@@ -150,24 +150,32 @@ These are real outputs from the running system with the knowledge base seeded.
 **Input:** "Dem say BVAS don spoil for PU 014 Eti-Osa, make una go house!"
 - **Detected Language:** Pidgin (`pcm`)
 - **Risk Score:** 85%
-- **Matched Rule:** "BVAS Accreditation" at 50% similarity — Electoral Act 2022, Section 47(2)-(3)
-- **AI Confidence:** 62% — flagged for review, not abstained
+- **Matched Rule:** "BVAS Accreditation" at 62% similarity — Electoral Act 2022, Section 47(2)-(3)
+- **AI Confidence:** 70% — flagged for review
 - **Suggested Reply:** Pidgin and Hausa fact-check drafts quoting the rule and its source
 
 ### Scenario 2: IReV Portal Rumor
 **Input:** "IReV portal is down so polling unit Form EC8A results are invalid."
 - **Detected Language:** English
 - **Risk Score:** 60%
-- **Matched Rule:** "Result Transmission & IReV" at 47% similarity — Electoral Act 2022, Section 60
-- **AI Confidence:** 52% — flagged for review
+- **Matched Rule:** "Result Transmission & IReV" at 50% similarity — Electoral Act 2022, Section 60
+- **AI Confidence:** 53% — flagged for review
 - **What the rule says:** IReV is a public viewing portal; the legally binding result is the physical Form EC8A signed at the polling unit
 
-### Scenario 3: Queue Cutoff Claim (abstention)
+### Scenario 3: Queue Cutoff Claim (cross-lingual, low confidence)
 **Input:** "Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi."
 - **Detected Language:** Hausa (`ha`)
 - **Risk Score:** 85%
-- **Matched Rule:** none above threshold
-- **AI Confidence:** 30% — below the 48% abstention threshold
+- **Matched Rule:** "Voting Hours & Queue" at 29% similarity — found from an English-language rule
+- **AI Confidence:** 48% — right at the abstention threshold, shown to the reviewer as low confidence
+- **What the rule says:** anyone in the queue at 2:30 PM must still be allowed to vote
+
+### Scenario 4: Vague Claim (abstention)
+**Input:** "I heard something is wrong with the new voting app"
+- **Detected Language:** English
+- **Risk Score:** 20%
+- **Nearest Fact:** "Voter FAQ: Misinformation" at 57% similarity, but nothing concrete to check
+- **AI Confidence:** 44% — below the 48% abstention threshold
 - **Outcome:** Queued for manual verification with the message "No closely matching official INEC rule found." This is the system declining to guess.
 
 ---

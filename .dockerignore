@@ -1,0 +1,12 @@
+.env
+.git
+.github
+.claude
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+node_modules
+branding
+*.pptx
