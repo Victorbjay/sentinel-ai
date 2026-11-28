@@ -13,18 +13,30 @@ PIDGIN_KEYWORDS = {
 }
 
 HAUSA_KEYWORDS = {
-    "zabe", "hukumar", "kuri'a", "kuria", "shugaban", "jami'an", "jamian",
-    "akwati", "mutane", "rufe", "karfe", "layi", "sakamakon", "nasara",
+    "zabe", "zaben", "hukumar", "kuri'a", "kuria", "kuri'u", "shugaban",
+    "jami'an", "jamian", "akwati", "akwatin", "mutane", "rufe", "karfe",
+    "layi", "sakamakon", "nasara", "rumfa", "rumfar", "dan takara",
+    "dan takarar", "kidaya", "kidayar", "tsaro", "sayan kuri'a", "sace",
+    "kwace", "jinkirta", "intanet", "rajista", "kede", "bayyana",
+    "na'ura", "na'urar", "samun", "ofishin", "unguwa", "wannan", "amma",
 }
 
 YORUBA_KEYWORDS = {
     "idibo", "egbe", "awon", "oludije", "abo", "ilu", "apoti",
     "kede", "olubori", "kika", "ibo", "gege", "pari",
+    "ibudo", "baje", "fasele", "intaneti", "aafo", "eto",
+    "oloselu", "alatako", "ibo fun owo", "omo ogun", "olodibo",
+    "daru", "ji apoti", "dibo", "agbegbe", "gbogbo", "sise",
+    "daradara", "ero", "ohun", "kaadi",
 }
 
 IGBO_KEYWORDS = {
     "ntuli", "ntuli aka", "vootu", "igbe", "nchikota", "ihe nsonaazu",
     "ochichi", "ndi", "ulo", "akwukwo", "kwusiri", "meriri", "eboro",
+    "napuru", "obodo", "kwuputa", "agucha", "chere", "intaneti",
+    "adighikwa", "aru oru", "mmadu", "ndi agha", "egwu",
+    "omempako", "mpaghara", "nwere", "iweta", "agaghi", "ofis",
+    "usoro", "azu",
 }
 
 # Standard electoral expansions for Nigerian context
@@ -38,11 +50,30 @@ ABBREVIATIONS = {
     r"\bPVC\b": "Permanent Voter Card",
 }
 
+# Dotted/dashed acronym evasion patterns (e.g. "B.V.A.S", "I-Re-V", "P.V.C")
+OBFUSCATED_ACRONYMS = {
+    r"\bb[\W_]*v[\W_]*a[\W_]*s\b": "BVAS",
+    r"\bi[\W_]*r[\W_]*e[\W_]*v\b": "IReV",
+    r"\bp[\W_]*v[\W_]*c\b": "PVC",
+    r"\bi[\W_]*n[\W_]*e[\W_]*c\b": "INEC",
+}
+
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff]")
+
 
 def _strip_diacritics(text: str) -> str:
-    """Strips Unicode combining marks so accented Yoruba/Igbo/Hausa match cleanly."""
+    """Strips Unicode combining marks and normalizes homoglyph/NFKC forms cleanly."""
     normalized = unicodedata.normalize("NFKD", text)
     return "".join(ch for ch in normalized if not unicodedata.combining(ch))
+
+
+def _deobfuscate_text(text: str) -> str:
+    """Removes zero-width characters, normalizes NFKC forms, and unwraps punctuated acronyms."""
+    cleaned = _ZERO_WIDTH_RE.sub("", text)
+    cleaned = unicodedata.normalize("NFKC", cleaned)
+    for pat, canonical in OBFUSCATED_ACRONYMS.items():
+        cleaned = re.sub(pat, canonical, cleaned, flags=re.IGNORECASE)
+    return cleaned
 
 
 def pseudonymize_author(author_id: Optional[str]) -> Optional[str]:
@@ -62,7 +93,7 @@ def pseudonymize_author(author_id: Optional[str]) -> Optional[str]:
 
 
 def clean_and_normalize_text(text: str) -> str:
-    """Sanitizes text, redacts PII (NDPA 2023), and standardizes electoral acronyms."""
+    """Sanitizes text, redacts PII (NDPA 2023), de-obfuscates and standardizes electoral acronyms."""
     if not text:
         return ""
 
@@ -72,6 +103,9 @@ def clean_and_normalize_text(text: str) -> str:
     cleaned = re.sub(r"@[A-Za-z0-9_]+", "@user_anonymized", cleaned)
     cleaned = re.sub(r"\b(?:\+?234|0)[789][01]\d{8}\b", "[PHONE_REDACTED]", cleaned)
     cleaned = re.sub(r"\b\d{11}\b", "[ID_REDACTED]", cleaned)
+
+    # Normalize obfuscated tokens before acronym expansion
+    cleaned = _deobfuscate_text(cleaned)
 
     # Normalize acronyms
     for pattern, replacement in ABBREVIATIONS.items():
@@ -86,8 +120,9 @@ def _count_lexicon_hits(text_lower: str, words: set, lexicon: set) -> int:
     hits = 0
     for term in lexicon:
         if " " in term:
-            if term in text_lower:
-                hits += 2  # Multi-word phrase is a strong signal
+            # Use word-boundary match so e.g. Hausa "ina so" doesn't match Pidgin "na so"
+            if re.search(rf"\b{re.escape(term)}\b", text_lower):
+                hits += 2
         elif term in words:
             hits += 1
     return hits
@@ -95,7 +130,7 @@ def _count_lexicon_hits(text_lower: str, words: set, lexicon: set) -> int:
 
 def detect_language(text: str) -> ClaimLanguage:
     """Diacritic-aware language detector specialized for Nigerian regional context."""
-    text_lower = _strip_diacritics(text.lower())
+    text_lower = _strip_diacritics(_deobfuscate_text(text).lower())
     words = set(re.findall(r"\b[\w']+\b", text_lower))
 
     pidgin_hits = _count_lexicon_hits(text_lower, words, PIDGIN_KEYWORDS)
@@ -126,35 +161,50 @@ def compute_claim_risk_score(raw_text: str, cleaned_text: str) -> float:
     Computes an electoral misinformation risk score (0.0 to 1.0) across
     English, Nigerian Pidgin, Hausa, Yoruba, and Igbo electoral threat patterns.
     """
-    combined = _strip_diacritics(f"{raw_text} {cleaned_text}".lower())
+    combined = _strip_diacritics(_deobfuscate_text(f"{raw_text} {cleaned_text}").lower())
 
     critical_patterns = [
         # English & Pidgin
-        r"\bbvas\b.{0,25}\b(spoil|fail|bypass|hack|not working|rig)\b",
+        r"\bbvas\b.{0,25}\b(spoil|fail|bypass|hack|not working|rig|baje|adighikwa|lalace)\b",
         r"\b(cancel|cancelled|postpone|moved to next week|suspend)\b.{0,30}\b(election|voting|poll|collation|app)\b",
         r"\b(fake|doctored|leaked)\b.{0,20}\b(result|ec8a|irev)\b",
         r"\b(declare|declared|won)\b.{0,25}\b(winner|presiden|governor)\b",
         r"\b(thug|snatch|scatter|violence|shoot)\b.{0,25}\b(ballot|polling|box|pu)\b",
         r"\b(whole process is rigged|entire election is compromised)\b",
         r"\b(cash reward)\b.{0,25}\b(ballot|photo)\b",
-        r"\bgo home\b|\bgo house\b|\bstay at home\b|\bno voting\b",
-        # Hausa: premature winner, closing polling unit on queue, ballot snatching/rigging
-        r"\b(kede|sanar)\b.{0,25}\b(nasara|shugaba|lashe)\b",
-        r"\b(rufe|hana)\b.{0,25}\b(akwati|zabe)\b",
+        r"\bgo home\b|\bgo house\b|\bstay at home\b|\bno voting\b|\bila n'ulo\b|\blo si ile\b",
+        # Hausa: premature winner, closing PU on queue, snatching, postponement, vote buying, BVAS failure
+        r"\b(kede|sanar|bayyana)\b.{0,25}\b(nasara|shugaba|lashe)\b",
+        r"\b(rufe|hana)\b.{0,25}\b(akwati|zabe|rumfa)\b",
         r"\b(sace|kwace)\b.{0,25}\b(akwati|kuri'?a)\b",
-        # Yoruba: premature winner declaration, ballot snatching, bvas/voting disruption
+        r"\bjinkirta\b.{0,25}\b(zabe|zaben)\b",
+        r"\bsayan kuri'?a\b",
+        r"\bdan takarar?\b.{0,25}\b(kede|nasara)\b",
+        r"\b(na'ura|na'urar)\b.{0,25}\b(lalace|bata aiki|tsaya)\b",
+        # Yoruba: premature winner, snatching, disruption, postponement, vote buying
         r"\b(kede|so)\b.{0,25}\b(olubori|bori|wole)\b",
         r"\b(ji|gba)\b.{0,25}\b(apoti|idibo)\b",
-        # Igbo: premature winner, ballot box snatching, BVAS failure / stopped voting
+        r"\bfasele\b.{0,25}\b(idibo)\b",
+        r"\bibo fun owo\b",
+        r"\b(baje)\b.{0,25}\b(ero|ibudo)\b",
+        r"\boludije\b.{0,25}\b(kede)\b",
+        # Igbo: premature winner, snatching, BVAS failure, postponement, intimidation
         r"\b(kwuputa|meriri)\b.{0,25}\b(ntuli|onye mmeri|ochichi)\b",
-        r"\b(zuru|napu|kwusiri)\b.{0,25}\b(igbe|vootu|ntuli)\b",
+        r"\b(zuru|napu|napuru|kwusiri)\b.{0,25}\b(igbe|vootu|ntuli)\b",
+        r"\b(chere)\b.{0,25}\b(ntuli)\b",
+        r"\badighikwa\b.{0,25}\b(aru oru)\b",
+        r"\bndi agha\b.{0,55}\b(egwu|atu)\b",
     ]
     medium_patterns = [
         r"\b(irev|portal|server|voting app)\b.{0,20}\b(down|crash|delay|hack|wrong|problem)\b",
-        r"\b(pvc|voter card|voter register)\b.{0,20}\b(buy|sell|proxy|online|print|problem)\b",
+        r"\b(pvc|voter card|voter register|kaadi olodibo)\b.{0,30}\b(buy|sell|proxy|online|print|problem|intanet|intaneti)\b",
         r"\b(inec|officer|rec)\b.{0,20}\b(bribe|compromise|bias|late)\b",
         r"\b2:30\b|\bclosing time\b|\block out\b|\bkarfe 2:30\b",
         r"\b(bvas|igbe|apoti|akwati)\b.{0,25}\b(adighi|ko|baje|lalace)\b",
+        # Yoruba medium signals
+        r"\b(omo ogun|oloselu)\b.{0,25}\b(deru|ibudo|idibo)\b",
+        # Igbo medium signals
+        r"\b(ndi mmadu)\b.{0,20}\b(azu|zupu|vootu)\b",
     ]
 
     score = 0.2

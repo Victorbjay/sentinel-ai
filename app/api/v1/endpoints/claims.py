@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from typing import List, Optional, Dict, Any, Literal
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.limiter import limiter
 from app.models.claim import Claim, ClaimStatus
 from app.models.narrative import NarrativeCluster, ThreatLevel
 from app.schemas.claim import ClaimCreate, ClaimRead, ClaimWithVerification
@@ -48,7 +50,8 @@ async def get_monitoring_stats(db: AsyncSession = Depends(get_db)) -> Dict[str, 
 
 
 @router.post("/", response_model=ClaimWithVerification, status_code=201)
-async def ingest_claim(payload: ClaimCreate, db: AsyncSession = Depends(get_db)):
+@limiter.limit(settings.RATE_LIMIT_INGEST)
+async def ingest_claim(request: Request, payload: ClaimCreate, db: AsyncSession = Depends(get_db)):
     """
     Ingests an election-related claim or social signal, cleans and normalizes it,
     detects regional language (English, Pidgin, Hausa, Yoruba, Igbo),
@@ -119,19 +122,24 @@ async def ingest_claim(payload: ClaimCreate, db: AsyncSession = Depends(get_db))
 
 
 @router.post("/screen-media")
-async def screen_uploaded_media(file: UploadFile = File(...)) -> Dict[str, Any]:
+@limiter.limit(settings.RATE_LIMIT_INGEST)
+async def screen_uploaded_media(request: Request, file: UploadFile = File(...)) -> Dict[str, Any]:
     """
-    Track 1D Synthetic Media Screening Assistant:
-    Inspects uploaded election image/flyer metadata and guides human verification steps.
+    Track 1D & 1C Synthetic Media Screening + Provenance Assistant:
+    Validates uploaded election image/flyer metadata, generates a C2PA-style
+    manifest, and guides human verification steps.
     """
     contents = await file.read()
     if len(contents) > 5 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit.")
-    return await screen_media_artifact(
-        image_bytes=contents,
-        filename=file.filename or "upload.jpg",
-        mime_type=file.content_type or "image/jpeg",
-    )
+    try:
+        return await screen_media_artifact(
+            image_bytes=contents,
+            filename=file.filename or "upload.jpg",
+            mime_type=file.content_type or "image/jpeg",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/", response_model=List[ClaimRead])

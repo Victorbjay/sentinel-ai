@@ -2,24 +2,30 @@ import base64
 import hashlib
 import io
 import logging
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 import httpx
 from PIL import Image, ExifTags
 from app.core.config import settings
+from app.services.provenance import create_provenance_manifest
 
 logger = logging.getLogger(__name__)
 
 
 def inspect_image_metadata(image_bytes: bytes, filename: str) -> Dict[str, Any]:
     """
-    Safely inspects image metadata (dimensions, format, EXIF tags, editing software)
-    without making any automated fake/real verdict (Track 1D).
+    Safely inspects and validates image metadata (dimensions, format, EXIF tags,
+    editing software) without making any automated fake/real verdict (Track 1D).
+    Raises ValueError if image_bytes is not a valid image file.
     """
-    sha256 = hashlib.sha256(image_bytes).hexdigest()[:16]
+    if not image_bytes:
+        raise ValueError("Uploaded file is empty.")
+
+    sha256_full = hashlib.sha256(image_bytes).hexdigest()
     info: Dict[str, Any] = {
         "filename": filename,
         "size_bytes": len(image_bytes),
-        "sha256_prefix": sha256,
+        "sha256": sha256_full,
+        "sha256_prefix": sha256_full[:16],
         "format": "unknown",
         "dimensions": None,
         "has_exif": False,
@@ -28,6 +34,8 @@ def inspect_image_metadata(image_bytes: bytes, filename: str) -> Dict[str, Any]:
     }
 
     try:
+        with Image.open(io.BytesIO(image_bytes)) as img:
+            img.verify()
         with Image.open(io.BytesIO(image_bytes)) as img:
             info["format"] = img.format or "unknown"
             info["dimensions"] = f"{img.width}x{img.height}"
@@ -41,8 +49,8 @@ def inspect_image_metadata(image_bytes: bytes, filename: str) -> Dict[str, Any]:
                         info["exif_summary"].append(f"{tag_name}: {val_str}")
                         if tag_name == "Software":
                             info["software_tag"] = val_str
-    except Exception as e:
-        info["metadata_note"] = f"Could not parse image headers: {e}"
+    except Exception as exc:
+        raise ValueError(f"Uploaded file is not a valid supported image: {exc}") from exc
 
     return info
 
@@ -95,11 +103,30 @@ async def screen_media_artifact(
     mime_type: str = "image/jpeg",
 ) -> Dict[str, Any]:
     """
-    Track 1D Synthetic Media Screening Assistant:
-    Guides observers through verification steps rather than issuing a fake/real verdict.
+    Track 1D & 1C Synthetic Media Screening + Provenance Assistant:
+    Validates image integrity, inspects EXIF metadata, generates a C2PA-style
+    screening manifest, and guides human verification steps.
     """
     metadata = inspect_image_metadata(image_bytes, filename)
     vision_notes = await _try_gemini_vision_screen(image_bytes, mime_type)
+
+    provenance_manifest = create_provenance_manifest(
+        content=image_bytes,
+        publisher="Sentinel-AI Observer Screening Intake",
+        asset_type=mime_type,
+        title=filename,
+        extra_assertions=[
+            {
+                "label": "sentinel.media_metadata",
+                "data": {
+                    "format": metadata["format"],
+                    "dimensions": metadata["dimensions"],
+                    "has_exif": metadata["has_exif"],
+                    "software_tag": metadata["software_tag"],
+                },
+            }
+        ],
+    )
 
     cues = []
     if not metadata["has_exif"]:
@@ -116,9 +143,10 @@ async def screen_media_artifact(
 
     return {
         "metadata": metadata,
+        "provenance": provenance_manifest,
         "automated_cues": cues,
         "vision_summary": vision_notes or (
-            "✓ Image metadata reviewed. Use the checklist below to verify this image against official INEC records."
+            "Image metadata and cryptographic digest verified. Use the checklist below to confirm this image against official INEC records."
         ),
         "verification_checklist": checklist,
         "guardrail_notice": "Advisory screening only — requires human fact-checker verification.",

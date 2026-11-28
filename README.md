@@ -91,7 +91,7 @@ Immutable Audit Trail
 ### Tech Stack
 - **Backend:** Python 3.11, FastAPI (async)
 - **Database:** PostgreSQL 16 + pgvector
-- **Embeddings:** FastEmbed (all-MiniLM-L6-v2, 384-dim ONNX)
+- **Embeddings:** FastEmbed (`paraphrase-multilingual-MiniLM-L12-v2`, 384-dim ONNX)
 - **NLP:** Multilingual preprocessor, risk scoring
 - **Frontend:** Vanilla HTML/CSS/JS (zero dependencies, low-bandwidth)
 - **Containerization:** Docker + Docker Compose
@@ -211,11 +211,13 @@ DEBUG=False
 ```
 
 ### **API Endpoints**
-- `POST /api/v1/claims/` — Ingest a claim
+- `POST /api/v1/claims/` — Ingest a claim (rate-limited, NDPA-scrubbed)
+- `POST /api/v1/claims/screen-media` — Screen media EXIF & generate Track 1C manifest
+- `POST /api/v1/provenance/sign` & `/verify` — Sign or verify Track 1C content provenance
 - `GET /api/v1/claims/stats` — Dashboard metrics
 - `GET /api/v1/narratives/` — List trending narratives
 - `POST /api/v1/facts/search` — Vector search INEC rules
-- `POST /api/v1/reviews/` — Save reviewer decision
+- `POST /api/v1/reviews/` — Save reviewer decision (RBAC / `X-Reviewer-Key`)
 - `POST /api/v1/simulate/run` — Load demo data
 - `GET /docs` — Swagger UI
 
@@ -225,6 +227,8 @@ DEBUG=False
 
 - **[DEMO.md](DEMO.md)** — Interactive walkthrough for judges (5 min)
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Technical deep-dive
+- **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)** — Full REST endpoint & rate-limit contract
+- **[docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md)** — Per-language & adversarial benchmark metrics
 - **[Swagger UI](http://localhost:8000/docs)** — Live API docs (after `docker compose up`)
 
 ---
