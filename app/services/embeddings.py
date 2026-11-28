@@ -12,8 +12,9 @@ logger = logging.getLogger(__name__)
 @lru_cache(maxsize=1)
 def _get_embedding_model():
     """
-    Lazy-loads the lightweight ONNX-based FastEmbed model (384-dim).
-    Uses BAAI/bge-small-en-v1.5 or sentence-transformers/all-MiniLM-L6-v2.
+    Lazy-loads the lightweight ONNX-based FastEmbed multilingual model (384-dim).
+    Defaults to sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+    for English, Pidgin, Hausa, Yoruba, and Igbo coverage.
     """
     try:
         from fastembed import TextEmbedding
@@ -62,6 +63,9 @@ def generate_embedding(text: str) -> List[float]:
             embeddings = list(model.embed([text]))
             if embeddings:
                 vec = embeddings[0].tolist()
+                norm = math.sqrt(sum(x * x for x in vec))
+                if norm > 0:
+                    vec = [x / norm for x in vec]
                 return vec
         except Exception as e:
             logger.warning(f"FastEmbed inference error ({e}); using fallback.")

@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     # Security
     SECRET_KEY: str = "sentinel_super_secret_dev_key_2026_elections"
     REVIEWER_API_KEY: str = "sentinel-observer-2026"
+    # Optional per-reviewer RBAC tokens: "token1:lead_fact_checker:Amina,token2:field_observer:Chidi"
+    # or JSON object {"token1": {"role": "lead_fact_checker", "name": "Amina"}}
+    REVIEWER_TOKENS: str = ""
+    RATE_LIMIT_DEFAULT: str = "60/minute"
+    RATE_LIMIT_INGEST: str = "20/minute"
     ALLOWED_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://localhost:8000",
@@ -27,8 +32,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000",
     ]
 
-    # Vector & Embeddings
-    EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"
+    # Vector & Embeddings — multilingual model for Nigerian languages (ha, yo, ig, pcm, en)
+    EMBEDDING_MODEL_NAME: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     EMBEDDING_DIMENSION: int = 384
 
     # Optional AI Keys

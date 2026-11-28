@@ -2,36 +2,141 @@
   {
     "topic": "BVAS Accreditation",
     "claim_summary": "BVAS machine bypass or offline manual voting rumors",
-    "official_fact": "Section 47(2) of the Electoral Act 2022 mandates that accreditation must be carried out using the Bimodal Voter Accreditation System (BVAS). Where BVAS fails to authenticate fingerprint or facial recognition, the voter cannot be accredited manually without prescribed backup device replacement.",
-    "official_source": "INEC Regulations & Guidelines for the Conduct of Elections (2022) / Electoral Act 2022 Section 47",
+    "official_fact": "Section 47(2) of the Electoral Act 2022 mandates that accreditation must be carried out using the Bimodal Voter Accreditation System (BVAS) or prescribed technological device. Where BVAS fails and is not replaced within a reasonable time, Section 47(3) requires postponing and rescheduling that polling unit rather than reverting to manual accreditation.",
+    "official_source": "Electoral Act 2022, Section 47(2)-(3) / INEC Regulations & Guidelines",
     "source_url": "https://inecnigeria.org"
   },
   {
     "topic": "Result Transmission & IReV",
     "claim_summary": "Claims that IReV replaces manual polling unit collation",
-    "official_fact": "The INEC Result Viewing Portal (IReV) is a public transparency viewing mechanism, not an electronic collation or declaration system. The primary and legally binding results remain the physical Form EC8A signed at each Polling Unit by Presiding Officers and Party Agents.",
-    "official_source": "INEC Public Clarification on IReV & Electoral Act 2022 Section 60",
+    "official_fact": "The INEC Result Viewing Portal (IReV) is a public transparency viewing mechanism, not an electronic collation or declaration system. Under Section 60 of the Electoral Act 2022, physical Form EC8A signed at the Polling Unit by the Presiding Officer and counter-signed by party agents remains a primary source record alongside electronic transmission/upload.",
+    "official_source": "INEC Public Clarification on IReV & Electoral Act 2022, Section 60",
     "source_url": "https://inecnigeria.org"
   },
   {
     "topic": "Voting Hours & Queue",
     "claim_summary": "Claims that polls close strictly at 2:30 PM locking out people in line",
-    "official_fact": "Voting officially commences at 8:30 AM and ends at 2:30 PM. However, any voter already present in the queue at 2:30 PM MUST be allowed to cast their vote until the last person in line has voted.",
-    "official_source": "INEC Regulations and Guidelines for Elections, Clause 13",
+    "official_fact": "Voting officially commences at 8:30 AM and closes at 2:30 PM. However, under INEC Regulations and Guidelines, every voter already present in the queue at 2:30 PM MUST be accredited and allowed to cast their vote until the last person in line has voted.",
+    "official_source": "INEC Regulations and Guidelines for the Conduct of Elections",
     "source_url": "https://inecnigeria.org"
   },
   {
     "topic": "PVC Collection",
     "claim_summary": "Rumors of proxy collection or online PVC printing",
-    "official_fact": "Permanent Voter Cards (PVCs) can only be collected in person at designated INEC LGA offices or ward centers. Proxy collection or online digital PVC printing is illegal and unconstitutional.",
-    "official_source": "INEC Voter Education Directorate Press Briefing",
+    "official_fact": "Permanent Voter Cards (PVCs) can only be collected in person by the registered voter at designated INEC LGA offices or collection centers. Proxy collection or online self-printing of PVCs is invalid and unauthorized under Section 117 of the Electoral Act 2022.",
+    "official_source": "INEC Voter Education Directorate & Electoral Act 2022, Section 117",
     "source_url": "https://inecnigeria.org"
   },
   {
     "topic": "Official Election Result Declaration",
     "claim_summary": "Social media accounts declaring election winners before INEC",
-    "official_fact": "Under Section 130 of the Electoral Act 2022, only the Independent National Electoral Commission (INEC) or its designated Returning Officers have the legal authority to announce election results and declare winners. Premature declaration by unauthorized persons is an electoral offence.",
-    "official_source": "Electoral Act 2022, Section 130",
+    "official_fact": "Only designated INEC Presiding, Collation, and Returning Officers are legally authorized to announce and declare election results under Section 25 and Part IV of the Electoral Act 2022. Under Section 120(4), any person who announces or publishes an election result knowing it to be false or at variance with the signed certificate of return commits an offence.",
+    "official_source": "Electoral Act 2022, Sections 25 & 120(4)",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Ballot Paper Snatching",
+    "claim_summary": "Rumors of ballot box snatching or stuffing at polling units",
+    "official_fact": "Under Sections 126(1)(j) and 126(4) of the Electoral Act 2022, any person who snatches or destroys any ballot box, ballot paper, result sheet, or electronic accreditation device (such as BVAS) commits an offence and is liable on conviction to imprisonment for a term of 24 months.",
+    "official_source": "Electoral Act 2022, Section 126(1)(j) & (4)",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Vote Buying",
+    "claim_summary": "Claims of cash-for-vote at or near polling units",
+    "official_fact": "Section 121 of the Electoral Act 2022 prohibits bribery and vote buying. Any person who offers, gives, or corruptly receives money or other inducement to vote or refrain from voting commits an offence punishable by a maximum fine of N500,000, imprisonment for 12 months, or both.",
+    "official_source": "Electoral Act 2022, Section 121",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Collation Process",
+    "claim_summary": "Claims that collation can happen without party agent presence",
+    "official_fact": "Under INEC Regulations and Sections 60-64 of the Electoral Act 2022, counting and collation of results at Polling Unit, Ward, LGA, State, and National levels must be conducted openly in the presence of available polling/party agents, security officials, and accredited observers.",
+    "official_source": "INEC Regulations & Guidelines / Electoral Act 2022, Sections 60-64",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Voter Registration Transfer",
+    "claim_summary": "Rumors that you can vote at any polling unit regardless of registration",
+    "official_fact": "A registered voter may only vote at the specific Polling Unit where they are registered and whose code appears on their PVC. Using another person's PVC or improperly transferring/using a voter card is an offence under Section 117 of the Electoral Act 2022.",
+    "official_source": "Electoral Act 2022, Sections 12 & 117",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Underage Voting",
+    "claim_summary": "Claims of minors being registered or allowed to vote",
+    "official_fact": "Under Section 12 of the Electoral Act 2022, only citizens of Nigeria who have attained the age of 18 years and meet residency/legal capacity requirements qualify to register and vote. Registering or voting while underage or unqualified violates Part VII of the Act.",
+    "official_source": "Electoral Act 2022, Section 12",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Election Postponement",
+    "claim_summary": "Viral messages claiming INEC has postponed an election",
+    "official_fact": "Under Section 24(2)-(3) of the Electoral Act 2022, INEC may postpone or suspend an election only for cogent and verifiable reasons such as serious breach of the peace or natural emergencies. Official notices are published exclusively via official press releases, inecnigeria.org, and @inecnigeria.",
+    "official_source": "Electoral Act 2022, Section 24(2)-(3) & INEC Communications Policy",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Military Deployment at Elections",
+    "claim_summary": "Claims that military presence at polling units is voter intimidation",
+    "official_fact": "Under Nigeria's Inter-Agency Consultative Committee on Election Security (ICCES) framework, the Nigeria Police Force is the lead election security agency inside polling perimeters, while military personnel provide external perimeter and flashpoint support only and are not permitted inside voting cubicles.",
+    "official_source": "INEC ICCES Election Security Protocol",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Form EC8A Authenticity",
+    "claim_summary": "Circulated photos of Form EC8A claiming falsified results",
+    "official_fact": "Authentic Form EC8A must bear the unique Polling Unit code, signature and stamp of the Presiding Officer, and counter-signatures of party agents present (Section 60 & 63, Electoral Act 2022). Unverified social images should be compared directly against the official PU upload on IReV.",
+    "official_source": "INEC Regulations & Guidelines / Electoral Act 2022, Sections 60 & 63",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Over-Voting Detection",
+    "claim_summary": "Claims that over-voting invalidates entire LGA or State results",
+    "official_fact": "Under Section 51(2) of the Electoral Act 2022, where the total number of votes cast at a Polling Unit exceeds the number of accredited voters, the result of that specific Polling Unit is declared null and void. Over-voting at one PU does NOT automatically cancel results from other unaffected Polling Units or an entire LGA/State.",
+    "official_source": "Electoral Act 2022, Section 51(2)",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Supplementary Elections",
+    "claim_summary": "Rumors that supplementary elections mean the main election was rigged",
+    "official_fact": "Under Sections 24(3)-(5) and 51(3) of the Electoral Act 2022, supplementary elections are held where polling could not hold or was cancelled and the margin of lead could be affected by registered voters in affected units. They are a statutory safeguard, not proof of rigging.",
+    "official_source": "Electoral Act 2022, Sections 24(3)-(5) & 51(3)",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Phone Usage at Polling Units",
+    "claim_summary": "Claims that taking photos of ballot papers is illegal",
+    "official_fact": "INEC prohibits voters from photographing or displaying a marked ballot paper inside the voting compartment, as doing so compromises ballot secrecy and facilitates vote buying (Section 122 & INEC Voter Guidelines). General public observation outside the cubicle remains permitted.",
+    "official_source": "INEC Regulations & Electoral Act 2022, Section 122",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Voter Accreditation Failure",
+    "claim_summary": "BVAS rejected my fingerprint so I cannot vote",
+    "official_fact": "If BVAS fails to authenticate a voter's fingerprint, the device attempts facial biometric authentication. Under Section 47(2) of the Electoral Act 2022 and INEC BVAS Guidelines, if both biometric checks fail, the voter cannot be accredited manually and the incident is logged by the Presiding Officer.",
+    "official_source": "Electoral Act 2022, Section 47(2) & INEC BVAS Guidelines",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Observer Accreditation",
+    "claim_summary": "Anyone can observe voting at polling units",
+    "official_fact": "Under Section 58(1) of the Electoral Act 2022, the Presiding Officer must exclude unauthorized persons and may admit only candidates, polling agents, poll clerks, security personnel, and INEC-accredited observers. Accredited observers must display official tags and remain non-interfering.",
+    "official_source": "Electoral Act 2022, Section 58(1) & INEC Observer Guidelines",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Electoral Offences Prosecution",
+    "claim_summary": "Rumors that electoral offenders are never prosecuted",
+    "official_fact": "Part VII of the Electoral Act 2022 criminalizes vote buying, ballot snatching, impersonation, and false declarations. Under Section 145, INEC is empowered to prosecute electoral offences in a Magistrate Court or High Court of the State or FCT where the offence was committed.",
+    "official_source": "Electoral Act 2022, Part VII & Section 145",
+    "source_url": "https://inecnigeria.org"
+  },
+  {
+    "topic": "Assistive Voting for PWDs",
+    "claim_summary": "Persons with disabilities cannot vote because BVAS is inaccessible",
+    "official_fact": "Under Section 54(1)-(2) of the Electoral Act 2022, INEC must provide assistive materials (such as Braille ballot guides and magnifying glasses) for persons with disabilities and special needs, and a visually impaired or physically disabled voter may be accompanied into the cubicle by a trusted person of their choice.",
+    "official_source": "Electoral Act 2022, Section 54(1)-(2)",
     "source_url": "https://inecnigeria.org"
   }
 ]
