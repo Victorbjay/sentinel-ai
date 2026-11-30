@@ -138,11 +138,11 @@ async def generate_explainability_brief(
             "observer to verify against field conditions or authoritative sources."
         )
     else:
+        severity_label = "high-priority" if risk_score >= 0.7 else "notable"
         rationale = (
-            f"Flagged with risk score {risk_score:.2f} in language '{language.value}'. "
-            f"Semantic vector search matched this claim to '{top_fact['topic']}' "
-            f"(similarity {top_sim:.2f}). Official rule ({top_fact['official_source']}): "
-            f"{top_fact['official_fact']}"
+            f"This post raises a {severity_label} election concern. It closely matches the official "
+            f"INEC rule on '{top_fact['topic']}' ({top_fact['official_source']}) and has been "
+            f"queued for an accredited fact-checker to confirm."
         )
 
     provenance = [

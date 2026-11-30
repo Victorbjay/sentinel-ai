@@ -27,10 +27,13 @@ def load_seed_facts() -> List[Dict[str, str]]:
     if VOTER_FAQ_FILE.exists():
         with open(VOTER_FAQ_FILE, "r", encoding="utf-8") as f:
             for row in csv.DictReader(f):
+                ans = (row.get("answer_en") or "").strip() or (row.get("en") or "").strip()
+                pcm = (row.get("pcm_draft") or "").strip()
+                fact_text = f"{ans} (Pidgin: {pcm})" if pcm else ans
                 facts.append({
                     "topic": f"Voter FAQ: {row['topic'].replace('_', ' ').title()}",
                     "claim_summary": row["en"],
-                    "official_fact": f"{row['answer_en']} (Pidgin: {row['pcm_draft']})",
+                    "official_fact": fact_text,
                     "official_source": f"Official #AI4Elections Multilingual Voter FAQ ({row['faq_id']})",
                     "source_url": "https://inecnigeria.org",
                 })

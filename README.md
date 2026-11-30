@@ -51,17 +51,17 @@ On first start the knowledge base is empty, so the app seeds it automatically: 2
 docker compose exec -e PYTHONPATH=/app api python scripts/seed_db.py
 ```
 
-Open **http://localhost:8000** and click **Test Platform** in the header. Seven multilingual rumors are ingested, clustered and queued for review.
+Open **http://localhost:8000**, open **Demo Controls ▾** in the top-right header, and click **Test Platform (Sample Rumors)** (enter the demo key when prompted). Seven multilingual rumors are ingested, clustered and queued for review.
 
 | URL | What it is |
 |---|---|
-| http://localhost:8000 | Observer console |
+| http://localhost:8000 | Observer console (3-tab workspace) |
 | http://localhost:8000/docs | Swagger UI |
 | http://localhost:8000/api/v1/health | Health check: database, pgvector, and which embedding backend is loaded |
 
-The demo reviewer key is `sentinel-observer-2026`. The console pre-fills it when you save a verdict.
+The demo observer/reviewer key is `sentinel-observer-2026`. Enter it once when saving a verdict or running/resetting demo controls; the browser remembers it for that tab session.
 
-To clear demo claims and start over, click **Reset & Start Fresh** (or `POST /api/v1/simulate/reset`). Verified facts are preserved.
+To clear demo claims and start over, open **Demo Controls ▾ → Reset & Start Fresh** (or `POST /api/v1/simulate/reset`). Verified facts are preserved.
 
 ## Running without Docker
 
@@ -79,26 +79,19 @@ The knowledge base seeds itself on first start. Outside Docker the embedding mod
 
 ## Using the observer console
 
-The console at `/` is a single page with no build step or external dependencies.
+The console at `/` is organized into a 3-tab role-separated workspace with no build step or external dependencies:
 
 **Metrics row** — reports checked, pending review, trending narratives, urgent alerts. Counts come from `GET /api/v1/claims/stats`.
 
-**Left column**
-
-1. **Check a post or rumor** — paste any text (WhatsApp forward, tweet, blog excerpt). Pick the source platform and an observer tag (no personal data). Sample chips load a Pidgin, English and Yoruba claim.
-2. **Screen election media** — upload a screenshot or flyer (max 5 MB). Returns image metadata, EXIF cues, a verification checklist, and a Track 1C provenance manifest you can copy.
-3. **Search official INEC facts** — vector search over the knowledge base. Try `BVAS`, `IReV`, `2:30 PM`, `PVC`.
-4. **Trending narratives** — the clusters, with threat level, volume and velocity. Click one to filter the queue to that narrative.
-
-**Right column: Reports queue** — sort by risk or recency, filter by status. **Review & Decide** opens the analysis for a report.
-
-**Review dialog**
-
-- What was reported, why it was flagged, AI confidence, and whether the system abstained
-- Matched INEC rules with similarity scores and source citations
-- Ready-to-share replies in English, Pidgin, Hausa, Yoruba and Igbo, with copy buttons
-- Your decision: Debunked, Misleading, Confirmed True, or Not Sure Yet, plus a short rationale, saved under your reviewer key
-- Review history for the report
+1. **Tab 1 — Triage Queue (Analyst):**
+   - **Trending Narratives** on the left (click any card to filter the queue to that narrative).
+   - **Reports Queue** on the right with status/sort dropdowns, **Language Filter Pills** (`All`, `English`, `Nigerian Pidgin`, `Hausa`, `Yoruba`, `Igbo`), and severity-accented cards.
+   - **Review & Decide** opens a slide-over drawer showing plain-English rationale, matched INEC rules, 5-language ready-to-share replies with copy buttons, **Use Suggested Reason**, the decision form (`False Rumor`, `Misleading`, `Confirmed True`, `Not Sure Yet`), and review history.
+2. **Tab 2 — Check a Rumor / Media (Observer):**
+   - Unified **Submit Rumor for Check** card with a **Text Claim** / **Image or Flyer** toggle (including 5-language sample chips).
+   - Shows the matched INEC rule in plain English immediately, provides a **Copy Status Link** (`?claim=ID`), and tracks submissions in **My Recent Checks** (`localStorage`) with a live `Verdict Ready` badge and read-only **Fact-Check Verdict** drawer once reviewed.
+3. **Tab 3 — INEC Fact Base & Provenance:**
+   - **Search Official INEC Facts** (`BVAS`, `IReV`, `2:30 PM`, `PVC`) and **Verify an Official Statement** (with a one-click sample statement & seal tamper check).
 
 ## What the pipeline returns
 

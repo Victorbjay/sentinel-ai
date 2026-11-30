@@ -133,7 +133,7 @@ def test_api_security_headers_validation_and_provenance_endpoints():
     dash_resp = client.get("/")
     assert dash_resp.status_code == 200
     assert 'closedby="any"' in dash_resp.text
-    assert "Verify Official Provenance" in dash_resp.text
+    assert "Verify an Official Statement" in dash_resp.text
 
     # Reject short/oversized claim text via Pydantic validation
     bad_claim = client.post("/api/v1/claims/", json={"raw_text": "hi"})

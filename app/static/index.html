@@ -762,6 +762,166 @@
     @media (prefers-reduced-motion: reduce) {
       * { animation: none !important; transition: none !important; }
     }
+
+    /* Demo Controls Menu */
+    .demo-menu { position: relative; }
+    .demo-menu summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 0.5rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: var(--white);
+      user-select: none;
+    }
+    .demo-menu summary::-webkit-details-marker { display: none; }
+    .demo-menu[open] summary { background: rgba(255,255,255,0.2); border-color: var(--accent); }
+    .demo-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.5rem);
+      min-width: 240px;
+      background: var(--white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15,23,42,0.18);
+      padding: 0.45rem;
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 0.55rem 0.8rem;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+    }
+    .menu-item:hover { background: var(--cream); color: var(--accent); }
+    .menu-item.danger { color: var(--critical); }
+    .menu-item.danger:hover { background: #fef2f2; color: var(--critical); }
+
+    /* 3-Tab Workspace Navigation */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      border-bottom: 2px solid var(--border-light);
+      padding-bottom: 0.65rem;
+    }
+    .tab-btn {
+      padding: 0.6rem 1.15rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { background: var(--white); color: var(--navy); border-color: var(--border-light); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent);
+      color: var(--white);
+      box-shadow: 0 2px 8px rgba(14,165,233,0.25);
+    }
+    .tab-panel[hidden] { display: none; }
+
+    /* Language Filter Pills & Unified Intake Toggle */
+    .lang-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .lang-pill {
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border-light);
+      background: var(--cream);
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .lang-pill:hover { border-color: var(--accent); color: var(--navy); }
+    .lang-pill.active { background: var(--navy); border-color: var(--navy); color: var(--white); }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--cream);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 0.25rem;
+      gap: 0.25rem;
+    }
+    .mode-btn {
+      padding: 0.45rem 1rem;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: var(--accent); color: var(--white); }
+
+    /* Severity Left-Border Accents */
+    .card.sev-urgent { border-left: 4px solid var(--critical); }
+    .card.sev-review { border-left: 4px solid var(--caution); }
+    .card.sev-verified { border-left: 4px solid var(--verified); }
+
+    /* Side Drawer Modal */
+    dialog.drawer {
+      margin: 0 0 0 auto;
+      width: min(600px, 100vw);
+      max-width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      border-radius: 0;
+      border: none;
+      border-left: 1px solid var(--border-light);
+    }
+    dialog.drawer .modal-body { max-height: calc(100vh - 82px); }
+
+    /* Expandable Technical Manifest */
+    details.tech-drawer {
+      margin-top: 0.75rem;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      background: var(--white);
+    }
+    details.tech-drawer summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
+    details.tech-drawer pre {
+      margin: 0.5rem 0 0;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-primary);
+    }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
+    @media (max-width: 1000px) { .two-col { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -784,7 +944,14 @@
           <span class="status-dot" id="health-dot"></span>
           <span id="health-text">Checking system...</span>
         </span>
-        <button type="button" class="btn btn-primary" id="simulate-btn">Test Platform</button>
+        <details class="demo-menu" id="demo-menu">
+          <summary>Demo Controls &#9662;</summary>
+          <div class="demo-dropdown" role="menu">
+            <button type="button" class="menu-item" id="simulate-btn" role="menuitem">Test Platform (Sample Rumors)</button>
+            <button type="button" class="menu-item danger" id="reset-btn" role="menuitem">&#8635; Reset &amp; Start Fresh</button>
+            <a href="/docs" class="menu-item" target="_blank" rel="noopener" role="menuitem">Developer API Docs</a>
+          </div>
+        </details>
       </div>
     </div>
   </header>
@@ -795,16 +962,6 @@
     </div>
 
     <div id="global-status" aria-live="polite"></div>
-
-    <section class="hero-banner">
-      <div class="hero-content">
-        <h2>Real-Time Rumor Intelligence</h2>
-        <p>Detect emerging election narratives, cluster similar reports, cross-reference against official INEC regulations, and enable human reviewers to make informed decisions.</p>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-critical" id="reset-btn">↻ Reset & Start Fresh</button>
-        </div>
-      </div>
-    </section>
 
     <section class="kpi-section" aria-label="Monitoring metrics">
       <div class="kpi-card">
@@ -829,14 +986,75 @@
       </div>
     </section>
 
-    <div class="workspace">
-      <div style="display: flex; flex-direction: column; gap: 2rem;">
+    <nav class="tab-bar" role="tablist" aria-label="Workspace views">
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-queue" aria-selected="true" aria-controls="tab-queue">1. Triage Queue (Analyst)</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-submit" aria-selected="false" aria-controls="tab-submit">2. Check a Rumor / Media (Observer) <span id="my-checks-badge" class="badge badge-verified_true hidden" style="margin-left:0.35rem;"></span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-facts" aria-selected="false" aria-controls="tab-facts">3. INEC Fact Base &amp; Provenance</button>
+    </nav>
 
-        <section class="panel" aria-labelledby="ingest-heading">
+    <!-- TAB 1: ANALYST TRIAGE QUEUE -->
+    <section id="tab-queue" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-queue">
+      <p style="margin: 0 0 1rem 0; font-size: 0.92rem; color: var(--text-secondary);"><strong>Analyst View:</strong> Similar rumors are grouped on the left. Click any card on the right to see the matching INEC rule and record a fact-check decision.</p>
+      <div class="workspace">
+        <section class="panel" aria-labelledby="narratives-heading">
           <div class="panel-header">
-            <h3 id="ingest-heading">Check a Post or Rumor</h3>
-            <span class="panel-badge">5 Languages</span>
+            <h3 id="narratives-heading">Trending Narratives</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="refresh-all-btn">Refresh</button>
           </div>
+          <p style="font-size: 0.9rem; color: var(--text-secondary); margin: 0;">Duplicate rumors are grouped automatically. Click a card to filter the queue.</p>
+          <div id="narratives-list" class="card-list">
+            <p style="color: var(--text-secondary); text-align: center; padding: 1rem;">Loading trending narratives...</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="queue-heading">
+          <div class="panel-header">
+            <h3 id="queue-heading" style="margin: 0;">Reports Queue</h3>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <select id="sort-filter" aria-label="Sort reports" style="width: auto;">
+                <option value="priority" selected>Riskiest first</option>
+                <option value="recent">Most recent</option>
+              </select>
+              <select id="status-filter" aria-label="Filter reports" style="width: auto;">
+                <option value="">All</option>
+                <option value="pending_human_review" selected>Needs review</option>
+                <option value="debunked">False Rumor</option>
+                <option value="misleading">Misleading</option>
+                <option value="verified_true">Verified</option>
+              </select>
+            </div>
+          </div>
+          <div class="lang-pills" role="group" aria-label="Filter by language">
+            <button type="button" class="lang-pill active" data-lang="">All Languages</button>
+            <button type="button" class="lang-pill" data-lang="en">English</button>
+            <button type="button" class="lang-pill" data-lang="pcm">Nigerian Pidgin</button>
+            <button type="button" class="lang-pill" data-lang="ha">Hausa</button>
+            <button type="button" class="lang-pill" data-lang="yo">Yoruba</button>
+            <button type="button" class="lang-pill" data-lang="ig">Igbo</button>
+          </div>
+          <div id="cluster-filter-banner"></div>
+          <div id="claims-list" class="card-list">
+            <p style="color: var(--text-secondary); text-align: center; padding: 1rem;">Loading reports...</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 2: UNIFIED OBSERVER / CITIZEN INTAKE -->
+    <section id="tab-submit" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-submit" hidden>
+      <section class="panel" style="max-width: 820px; margin: 0 auto;" aria-labelledby="ingest-heading">
+        <div class="panel-header">
+          <h3 id="ingest-heading">Submit Rumor for Check</h3>
+          <span class="panel-badge">5 Nigerian Languages</span>
+        </div>
+        <p style="margin: 0; font-size: 0.92rem; color: var(--text-secondary);">Paste a WhatsApp forward or upload an election flyer to see what official INEC rules say and send it to human fact-checkers.</p>
+
+        <div class="mode-switch" role="group" aria-label="Submission mode">
+          <button type="button" class="mode-btn active" id="mode-text-btn">Text Claim</button>
+          <button type="button" class="mode-btn" id="mode-media-btn">Image or Flyer</button>
+        </div>
+
+        <div id="intake-text-pane">
           <form id="ingest-form" aria-labelledby="ingest-heading">
             <div class="form-group">
               <label for="claim-text">Paste any election post or message <span aria-hidden="true">*</span></label>
@@ -845,10 +1063,12 @@
               <div id="claim-text-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Enter at least 5 characters (max 2,000) to check a claim.</div>
             </div>
 
-            <div class="sample-chips">
+            <div class="sample-chips" style="margin: 1rem 0;">
               <button type="button" class="chip" data-sample="Dem say BVAS don spoil for PU 014 Eti-Osa, make una go house!">Pidgin rumor</button>
               <button type="button" class="chip" data-sample="IReV portal is down so polling unit Form EC8A results are invalid.">English claim</button>
+              <button type="button" class="chip" data-sample="Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi.">Hausa claim</button>
               <button type="button" class="chip" data-sample="Awon oludije ti kede ara won gege bi olubori ibo ki INEC to pari kika.">Yoruba claim</button>
+              <button type="button" class="chip" data-sample="Ndi omempako kwuputa na ha meriri ntuli aka tupu INEC agucha vootu.">Igbo claim</button>
             </div>
 
             <div class="row-2">
@@ -868,53 +1088,43 @@
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" id="ingest-submit" style="width: 100%; margin-top: 0.5rem;">Check Rumor</button>
+            <button type="submit" class="btn btn-primary" id="ingest-submit" style="width: 100%; margin-top: 1rem;">Check Rumor</button>
           </form>
-          <div id="ingest-result" aria-live="polite"></div>
-        </section>
+          <div id="ingest-result" aria-live="polite" style="margin-top: 1rem;"></div>
+        </div>
 
-        <section class="panel" aria-labelledby="media-heading">
-          <div class="panel-header">
-            <h3 id="media-heading">Screen Election Media</h3>
-            <span class="panel-badge">EXIF &amp; Track 1C</span>
-          </div>
-          <form id="media-form" aria-labelledby="media-heading">
+        <div id="intake-media-pane" hidden>
+          <form id="media-form" aria-label="Screen Election Media">
             <div class="form-group">
               <label for="media-file">Upload screenshot or flyer (max 5 MB) <span aria-hidden="true">*</span></label>
-              <span id="media-file-hint" class="hint">Generates a SHA-256 Track 1C provenance manifest and human verification checklist.</span>
+              <span id="media-file-hint" class="hint">Checks image metadata and guides you through verification steps (never auto-labels fake or real).</span>
               <input type="file" id="media-file" name="file" accept="image/*" required aria-describedby="media-file-hint" data-error="media-file-error" />
               <div id="media-file-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Select an image file to inspect.</div>
             </div>
-            <button type="submit" class="btn btn-outline" id="media-submit" style="width: 100%;">Inspect &amp; Verify</button>
+            <button type="submit" class="btn btn-primary" id="media-submit" style="width: 100%; margin-top: 1rem;">Inspect &amp; Verify</button>
           </form>
-          <div id="media-result" aria-live="polite"></div>
-        </section>
+          <div id="media-result" aria-live="polite" style="margin-top: 1rem;"></div>
+        </div>
+      </section>
 
-        <section class="panel" aria-labelledby="provenance-heading">
-          <div class="panel-header">
-            <h3 id="provenance-heading">Verify Official Provenance</h3>
-            <span class="panel-badge">Track 1C C2PA-Lite</span>
-          </div>
-          <form id="provenance-form" aria-labelledby="provenance-heading">
-            <div class="form-group">
-              <label for="prov-text">Official communication text <span aria-hidden="true">*</span></label>
-              <textarea id="prov-text" name="text" rows="2" placeholder="Paste the exact text of an official advisory..." required minlength="1" maxlength="5000" data-error="prov-text-error"></textarea>
-              <div id="prov-text-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste the communication text to verify.</div>
-            </div>
-            <div class="form-group">
-              <label for="prov-manifest">Provenance manifest JSON <span aria-hidden="true">*</span></label>
-              <textarea id="prov-manifest" name="manifest" rows="3" placeholder='{"manifest_version":"sentinel-c2pa-lite/1.0", ...}' required data-error="prov-manifest-error" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
-              <div id="prov-manifest-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste a valid JSON provenance manifest.</div>
-            </div>
-            <button type="submit" class="btn btn-outline" id="prov-submit" style="width: 100%;">Verify Signature &amp; Integrity</button>
-          </form>
-          <div id="provenance-result" aria-live="polite"></div>
-        </section>
+      <section id="my-checks-panel" class="panel" style="max-width: 820px; margin: 1.5rem auto 0;" aria-labelledby="my-checks-heading" hidden>
+        <div class="panel-header">
+          <h3 id="my-checks-heading">My Recent Checks</h3>
+          <button type="button" class="btn btn-outline btn-sm" id="clear-my-checks-btn">Clear History</button>
+        </div>
+        <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Saved in your browser only. Status updates automatically when a human fact-checker reviews your report.</p>
+        <div id="my-checks-list" class="card-list"></div>
+      </section>
+    </section>
 
+    <!-- TAB 3: INEC FACT BASE & PROVENANCE -->
+    <section id="tab-facts" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-facts" hidden>
+      <p style="margin: 0 0 1rem 0; font-size: 0.92rem; color: var(--text-secondary);"><strong>Reference &amp; Verification:</strong> Search official INEC election guidelines or check whether an official communication has been altered.</p>
+      <div class="two-col">
         <section class="panel" aria-labelledby="facts-heading">
           <div class="panel-header">
             <h3 id="facts-heading">Search Official INEC Facts</h3>
-            <span class="panel-badge">Vector Search</span>
+            <span class="panel-badge">Verified Handbook</span>
           </div>
           <search>
             <form id="fact-search-form" aria-labelledby="facts-heading" style="display: flex; gap: 0.5rem;">
@@ -926,44 +1136,36 @@
           <div id="facts-results" class="card-list" style="margin-top: 1rem;"></div>
         </section>
 
-        <section class="panel" aria-labelledby="narratives-heading">
+        <section class="panel" aria-labelledby="provenance-heading">
           <div class="panel-header">
-            <h3 id="narratives-heading">Trending Narratives</h3>
-            <button type="button" class="btn btn-outline btn-sm" id="refresh-all-btn">Refresh</button>
+            <h3 id="provenance-heading">Verify an Official Statement</h3>
+            <span class="panel-badge">Tamper Check</span>
           </div>
-          <p style="font-size: 0.9rem; color: var(--text-secondary); margin: 0 0 1rem 0;">Click to filter reports by narrative theme</p>
-          <div id="narratives-list" class="card-list">
-            <p style="color: var(--text-secondary); text-align: center; padding: 1rem;">Loading trending narratives...</p>
+          <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Check if an official INEC or observer statement is authentic and hasn't been secretly edited.</p>
+          <div class="sample-chips" style="margin: 0.25rem 0;">
+            <button type="button" class="chip" id="sample-prov-btn">Try with Sample Official Statement</button>
           </div>
+          <form id="provenance-form" aria-labelledby="provenance-heading">
+            <div class="form-group">
+              <label for="prov-text">Official statement text <span aria-hidden="true">*</span></label>
+              <textarea id="prov-text" name="text" rows="2" placeholder="Paste the official INEC or observer statement..." required minlength="1" maxlength="5000" data-error="prov-text-error"></textarea>
+              <div id="prov-text-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste the statement text to check.</div>
+            </div>
+            <div class="form-group" style="margin-top: 0.75rem;">
+              <label for="prov-manifest">Official verification seal <span aria-hidden="true">*</span></label>
+              <span class="hint">The digital seal attached to the official post (try editing 1 word above after loading the sample to see tamper detection!).</span>
+              <textarea id="prov-manifest" name="manifest" rows="3" placeholder="Paste the verification seal attached to the statement..." required data-error="prov-manifest-error" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+              <div id="prov-manifest-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste a valid verification seal.</div>
+            </div>
+            <button type="submit" class="btn btn-outline" id="prov-submit" style="width: 100%; margin-top: 0.75rem;">Check Authenticity</button>
+          </form>
+          <div id="provenance-result" aria-live="polite" style="margin-top: 1rem;"></div>
         </section>
-
       </div>
-
-      <section class="panel" aria-labelledby="queue-heading" style="position: sticky; top: 100px;">
-        <div class="panel-header">
-          <h3 id="queue-heading" style="margin: 0;">Reports Queue</h3>
-          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <select id="sort-filter" aria-label="Sort reports">
-              <option value="priority" selected>Riskiest first</option>
-              <option value="recent">Most recent</option>
-            </select>
-            <select id="status-filter" aria-label="Filter reports">
-              <option value="">All</option>
-              <option value="pending_human_review" selected>Needs review</option>
-              <option value="debunked">Debunked</option>
-              <option value="verified_true">Verified</option>
-            </select>
-          </div>
-        </div>
-        <div id="cluster-filter-banner"></div>
-        <div id="claims-list" class="card-list">
-          <p style="color: var(--text-secondary); text-align: center; padding: 1rem;">Loading reports...</p>
-        </div>
-      </section>
-    </div>
+    </section>
   </main>
 
-  <dialog id="review-modal" closedby="any" aria-labelledby="modal-title">
+  <dialog id="review-modal" class="drawer" closedby="any" aria-labelledby="modal-title">
     <div class="modal-header">
       <h1 id="modal-title">Report Analysis</h1>
       <button type="button" class="btn btn-outline btn-sm" id="close-modal-btn">Close</button>
@@ -984,15 +1186,24 @@
     const API = '/api/v1';
     let selectedClusterId = null;
     let selectedClusterTitle = '';
+    let selectedLangFilter = '';
+    let cachedClaims = [];
 
     const LANG_LABELS = {
       en: 'English',
-      pcm: 'Pidgin',
+      pcm: 'Nigerian Pidgin',
       ha: 'Hausa',
       yo: 'Yoruba',
       ig: 'Igbo',
       other: 'Other'
     };
+
+    function formatMatchLabel(score) {
+      if (score === null || score === undefined) return 'Related Rule';
+      if (score >= 0.60) return 'High Match';
+      if (score >= 0.40) return 'Good Match';
+      return 'Partial Match';
+    }
 
     const STATUS_LABELS = {
       pending_human_review: 'Needs Review',
@@ -1086,12 +1297,20 @@
         document.getElementById('kpi-clusters').textContent = stats.total_clusters;
         document.getElementById('kpi-threats').textContent = stats.urgent_threats;
 
+        cachedClaims = filteredClaims;
         renderClusterFilterBanner();
         renderNarratives(narratives);
-        renderClaims(filteredClaims);
+        applyLanguageFilterAndRender();
       } catch (err) {
         showGlobalMessage(`Could not load dashboard: ${escapeHtml(err.message)}`, true);
       }
+    }
+
+    function applyLanguageFilterAndRender() {
+      const list = selectedLangFilter
+        ? cachedClaims.filter(c => c.language === selectedLangFilter)
+        : cachedClaims;
+      renderClaims(list);
     }
 
     function renderClusterFilterBanner() {
@@ -1132,14 +1351,14 @@
       }
       el.innerHTML = narratives.map(n => {
         const isSelected = selectedClusterId === n.id;
+        const sevClass = (n.threat_level === 'high' || n.threat_level === 'critical') ? 'sev-urgent' : 'sev-review';
         return `
-          <article class="card clickable ${isSelected ? 'selected' : ''}" data-cluster-id="${n.id}" data-cluster-title="${escapeHtml(n.title)}" tabindex="0" role="button" aria-pressed="${isSelected}">
+          <article class="card clickable ${sevClass} ${isSelected ? 'selected' : ''}" data-cluster-id="${n.id}" data-cluster-title="${escapeHtml(n.title)}" tabindex="0" role="button" aria-pressed="${isSelected}">
             <div class="card-meta">
               <span class="badge badge-${escapeHtml(n.threat_level)}">${escapeHtml(n.threat_level)}</span>
-              <span style="font-size: 0.85rem; color: var(--text-secondary);">${n.volume_count} similar reports · ${n.velocity_score}/hr velocity</span>
+              <span style="font-size: 0.85rem; color: var(--text-secondary);">${n.volume_count} similar ${n.volume_count === 1 ? 'report' : 'reports'}</span>
             </div>
             <div class="card-title">${escapeHtml(n.title)}</div>
-            <div style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.5rem;">${escapeHtml(n.description)}</div>
           </article>
         `;
       }).join('');
@@ -1164,11 +1383,14 @@
         const statusName = STATUS_LABELS[c.status] || c.status;
         const platformName = PLATFORM_LABELS[c.source_platform] || c.source_platform;
         const priorityScore = Math.round((c.triage_priority || c.risk_score || 0) * 100);
+        const isUrgent = priorityScore >= 70 || c.status === 'debunked';
+        const sevClass = c.status === 'verified_true' ? 'sev-verified' : (isUrgent ? 'sev-urgent' : 'sev-review');
         return `
-          <article class="card">
+          <article class="card ${sevClass}">
             <div class="card-meta">
               <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                 <span class="badge badge-${escapeHtml(c.status)}">${escapeHtml(statusName)}</span>
+                ${isUrgent && c.status === 'pending_human_review' ? '<span class="badge badge-critical">Urgent</span>' : ''}
                 <span class="badge badge-neutral">${escapeHtml(langName)}</span>
                 <span class="badge badge-neutral">${escapeHtml(platformName)}</span>
                 ${c.synthetic_media_attached ? '<span class="badge badge-high">📷 Media</span>' : ''}
@@ -1176,7 +1398,7 @@
             </div>
             <p class="card-text">${escapeHtml(c.raw_text)}</p>
             <div class="card-footer">
-              <div class="card-priority">Risk Score: ${priorityScore}%</div>
+              <div class="card-priority">Priority: ${priorityScore}%</div>
               <button type="button" class="btn btn-primary btn-sm review-claim-btn" data-claim-id="${c.id}">Review &amp; Decide</button>
             </div>
           </article>
@@ -1195,9 +1417,10 @@
       }
     }
 
-    async function openReviewModal(claimId) {
+    async function openReviewModal(claimId, readOnly = false) {
       const modal = document.getElementById('review-modal');
       const body = document.getElementById('modal-body');
+      document.getElementById('modal-title').textContent = readOnly ? 'Fact-Check Verdict' : 'Report Analysis';
       body.innerHTML = '<p>Loading fact-check details...</p>';
       modal.showModal();
 
@@ -1215,8 +1438,8 @@
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
               <span class="badge badge-${escapeHtml(claim.status)}">${escapeHtml(statusName)}</span>
               <span class="badge badge-neutral">Report #${claim.id}</span>
-              <span class="badge badge-neutral">AI Confidence: ${Math.round((exp.confidence_score || 0) * 100)}%</span>
-              ${exp.should_abstain ? '<span class="badge badge-high">⚠️ Requires Manual Review</span>' : ''}
+              <span class="badge badge-neutral">${escapeHtml(LANG_LABELS[claim.language] || claim.language)}</span>
+              ${(claim.status === 'pending_human_review' && exp.should_abstain) ? '<span class="badge badge-high">⚠️ Manual Check Required</span>' : (exp.should_abstain ? '' : '<span class="badge badge-verified_true">Matched INEC Rule</span>')}
             </div>
             <div style="margin-bottom: 0.75rem;">
               <div style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.3rem;">What was reported</div>
@@ -1234,7 +1457,7 @@
               <div class="card" style="margin-bottom: 0.75rem;">
                 <div class="card-header">
                   <h4 style="margin: 0; font-size: 1rem;">${escapeHtml(f.topic)}</h4>
-                  <span class="badge badge-verified_true">${f.similarity_score ? Math.round(f.similarity_score * 100) + '% match' : 'Related'}</span>
+                  <span class="badge badge-verified_true">${formatMatchLabel(f.similarity_score)}</span>
                 </div>
                 <p class="card-text">${escapeHtml(f.official_fact)}</p>
                 <div style="font-size: 0.85rem; color: var(--text-secondary);">Source: ${escapeHtml(f.official_source)}</div>
@@ -1257,6 +1480,7 @@
           </div>
           ` : ''}
 
+          ${readOnly ? '' : `
           <form id="hitl-form" aria-label="Submit Fact-Check Decision">
             <div style="font-size: 0.95rem; font-weight: 700; color: var(--navy); margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 2px solid var(--border-light);">✍️ Your Fact-Check Decision</div>
             <div id="hitl-error" aria-live="polite"></div>
@@ -1277,20 +1501,24 @@
             </div>
             <div class="form-group" style="margin-bottom: 1rem;">
               <label for="rev-key">Observer Access Key <span aria-hidden="true">*</span></label>
-              <span id="rev-key-hint" class="hint">Shared observer key or per-reviewer RBAC token.</span>
+              <span id="rev-key-hint" class="hint">Enter your team observer access key to save this decision.</span>
               <div class="password-wrap">
                 <input type="password" id="rev-key" name="reviewer_key" required placeholder="Enter Observer Access Key" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="rev-key-hint" style="flex: 1;" />
                 <button type="button" class="btn btn-outline btn-sm" id="toggle-rev-key" aria-pressed="false" aria-label="Show observer access key">Show</button>
               </div>
             </div>
             <div class="form-group" style="margin-bottom: 1rem;">
-              <label for="rev-rationale">Brief Reason <span aria-hidden="true">*</span></label>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                <label for="rev-rationale" style="margin:0;">Brief Reason <span aria-hidden="true">*</span></label>
+                <button type="button" class="btn btn-outline btn-sm" id="suggest-reason-btn">Use Suggested Reason</button>
+              </div>
               <span id="rev-rationale-hint" class="hint">Minimum 6 characters referencing INEC rules or field observations.</span>
               <textarea id="rev-rationale" name="rationale" rows="2" required minlength="6" maxlength="2000" aria-describedby="rev-rationale-hint" data-error="rev-rationale-error" placeholder="Explain using INEC rules or field observations..."></textarea>
               <div id="rev-rationale-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Enter at least 6 characters explaining your decision.</div>
             </div>
             <button type="submit" class="btn btn-critical" style="width:100%;">Save Decision</button>
           </form>
+          `}
 
           ${reviews.length ? `
           <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 2px solid var(--border-light);">
@@ -1311,7 +1539,8 @@
         `;
 
         const cachedKey = sessionStorage.getItem('sentinel_reviewer_key');
-        if (cachedKey) document.getElementById('rev-key').value = cachedKey;
+        const revKeyEl = document.getElementById('rev-key');
+        if (cachedKey && revKeyEl) revKeyEl.value = cachedKey;
 
         body.querySelectorAll('.copy-btn').forEach(btn => {
           btn.addEventListener('click', () => copyReply(btn, btn.dataset.copy));
@@ -1329,33 +1558,55 @@
           });
         }
 
-        document.getElementById('hitl-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const errBox = document.getElementById('hitl-error');
-          errBox.innerHTML = '';
-          try {
-            const enteredKey = document.getElementById('rev-key').value.trim();
-            await fetchJson(`${API}/reviews/`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'X-Reviewer-Key': enteredKey,
-              },
-              body: JSON.stringify({
-                claim_id: claimId,
-                reviewer_name: document.getElementById('rev-name').value,
-                reviewer_role: 'Accredited Fact-Checker',
-                verdict: document.getElementById('rev-verdict').value,
-                rationale: document.getElementById('rev-rationale').value,
-              }),
-            });
-            if (enteredKey) sessionStorage.setItem('sentinel_reviewer_key', enteredKey);
-            modal.close();
-            await loadDashboard();
-          } catch (err) {
-            errBox.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
-          }
-        });
+        const suggestBtn = document.getElementById('suggest-reason-btn');
+        if (suggestBtn) {
+          suggestBtn.addEventListener('click', () => {
+            const verdict = document.getElementById('rev-verdict').value;
+            const topFact = (claim.matched_facts && claim.matched_facts[0]) ? claim.matched_facts[0] : null;
+            const ruleRef = topFact ? `${topFact.topic} (${topFact.official_source})` : 'official INEC guidelines and field check';
+            const templates = {
+              debunked: `False rumor — contradicts ${ruleRef}.`,
+              misleading: `Misleading / lacks context per ${ruleRef}.`,
+              verified_true: `Confirmed accurate per ${ruleRef}.`,
+              inconclusive: `Requires additional polling-unit observer verification before confirmation.`,
+            };
+            const box = document.getElementById('rev-rationale');
+            box.value = templates[verdict] || templates.debunked;
+            box.focus();
+          });
+        }
+
+        const hitlForm = document.getElementById('hitl-form');
+        if (hitlForm) {
+          hitlForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errBox = document.getElementById('hitl-error');
+            errBox.innerHTML = '';
+            try {
+              const enteredKey = document.getElementById('rev-key').value.trim();
+              await fetchJson(`${API}/reviews/`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Reviewer-Key': enteredKey,
+                },
+                body: JSON.stringify({
+                  claim_id: claimId,
+                  reviewer_name: document.getElementById('rev-name').value,
+                  reviewer_role: 'Accredited Fact-Checker',
+                  verdict: document.getElementById('rev-verdict').value,
+                  rationale: document.getElementById('rev-rationale').value,
+                }),
+              });
+              if (enteredKey) sessionStorage.setItem('sentinel_reviewer_key', enteredKey);
+              modal.close();
+              await loadDashboard();
+              await refreshMyChecks();
+            } catch (err) {
+              errBox.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
+            }
+          });
+        }
       } catch (err) {
         body.innerHTML = `<div class="error-box">Failed to load details: ${escapeHtml(err.message)}</div>`;
       }
@@ -1499,22 +1750,51 @@
             author_anonymized_id: document.getElementById('claim-author').value || null,
           }),
         });
-        const topFact = (data.matched_facts && data.matched_facts[0]) ? data.matched_facts[0].topic : 'No closely matching rule';
+        const topMatch = (data.matched_facts && data.matched_facts[0]) ? data.matched_facts[0] : null;
         const langName = LANG_LABELS[data.language] || data.language;
+        const isHighRisk = (data.risk_score || 0) >= 0.7;
+        const statusHeadline = isHighRisk
+          ? '⚠️ High-Priority Concern — Sent to Fact-Checkers'
+          : '✅ Received — Sent to Fact-Checkers for Review';
+        const clusterNote = data.is_new_cluster
+          ? 'This is a new rumor topic being tracked.'
+          : 'Other reports are already saying something similar (grouped together).';
+
         resultBox.innerHTML = `
           <div class="alert-box">
-            <strong>✅ Report #${data.id} Processed</strong><br/>
-            <div style="margin-top: 0.5rem; display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.9rem;">
-              <div><strong>Language:</strong> ${escapeHtml(langName)}</div>
-              <div><strong>Risk Score:</strong> ${Math.round(data.risk_score * 100)}%</div>
-              <div><strong>Status:</strong> ${data.is_new_cluster ? '🆕 New narrative' : '📊 Grouped with narrative #' + data.cluster_id}</div>
+            <strong>${statusHeadline}</strong>
+            <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">
+              <strong>Language detected:</strong> ${escapeHtml(langName)} &bull; ${clusterNote}
             </div>
+            ${topMatch ? `
+            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(5,150,105,0.25); font-size: 0.92rem;">
+              <strong>What Official INEC Rules Say (${escapeHtml(topMatch.topic)}):</strong>
+              <p style="margin: 0.3rem 0 0; color: var(--text-primary);">${escapeHtml(topMatch.official_fact)}</p>
+              <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.25rem;">Source: ${escapeHtml(topMatch.official_source)}</div>
+            </div>
+            ` : `
             <div style="margin-top: 0.75rem; font-size: 0.9rem;">
-              <strong>Closest INEC Rule:</strong> ${escapeHtml(topFact)}<br/>
-              <span style="color: var(--text-secondary); margin-top: 0.25rem; display: block;">${escapeHtml(data.explanation?.rationale || 'Waiting for reviewer action.')}</span>
+              No direct INEC rule matched automatically—a human fact-checker will verify this report manually.
+            </div>
+            `}
+            <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+              <button type="button" class="btn btn-outline btn-sm copy-status-link-btn" data-copy="${escapeHtml(window.location.origin + '/?claim=' + data.id)}">Copy Status Link</button>
+              <span style="font-size: 0.82rem; color: var(--text-secondary);">Your report is also saved below in <strong>My Recent Checks</strong>.</span>
             </div>
           </div>
         `;
+        const linkBtn = resultBox.querySelector('.copy-status-link-btn');
+        if (linkBtn) {
+          linkBtn.addEventListener('click', () => copyReply(linkBtn, linkBtn.dataset.copy));
+        }
+        saveMyCheck({
+          id: data.id,
+          text: data.raw_text,
+          language: data.language,
+          status: data.status,
+          createdAt: new Date().toISOString(),
+        });
+        await refreshMyChecks();
         await loadDashboard();
       } catch (err) {
         resultBox.innerHTML = `<div class="error-box">Could not check rumor: ${escapeHtml(err.message)}</div>`;
@@ -1525,11 +1805,9 @@
     });
 
     document.getElementById('simulate-btn').addEventListener('click', async () => {
+      document.getElementById('demo-menu').open = false;
       const key = getReviewerKey();
       if (!key) return;
-      const btn = document.getElementById('simulate-btn');
-      btn.disabled = true;
-      btn.textContent = '⏳ Loading samples...';
       try {
         const res = await fetchJson(`${API}/simulate/run`, {
           method: 'POST',
@@ -1542,20 +1820,16 @@
           sessionStorage.removeItem('sentinel_reviewer_key');
         }
         showGlobalMessage(`Demo error: ${escapeHtml(err.message)}`, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Test Platform';
       }
     });
 
     document.getElementById('reset-btn').addEventListener('click', async () => {
+      document.getElementById('demo-menu').open = false;
       if (!confirm('Clear all demo reports and trending rumors so you can start fresh? (Official INEC rules are kept.)')) {
         return;
       }
       const key = getReviewerKey();
       if (!key) return;
-      const btn = document.getElementById('reset-btn');
-      btn.disabled = true;
       try {
         const res = await fetchJson(`${API}/simulate/reset`, {
           method: 'POST',
@@ -1571,9 +1845,40 @@
           sessionStorage.removeItem('sentinel_reviewer_key');
         }
         showGlobalMessage(`Reset failed: ${escapeHtml(err.message)}`, true);
-      } finally {
-        btn.disabled = false;
       }
+    });
+
+    // Tabs, Mode Switch, and Language Pills
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('aria-controls');
+        document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+        document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = (p.id !== targetId); });
+      });
+    });
+
+    const modeTextBtn = document.getElementById('mode-text-btn');
+    const modeMediaBtn = document.getElementById('mode-media-btn');
+    modeTextBtn.addEventListener('click', () => {
+      modeTextBtn.classList.add('active');
+      modeMediaBtn.classList.remove('active');
+      document.getElementById('intake-text-pane').hidden = false;
+      document.getElementById('intake-media-pane').hidden = true;
+    });
+    modeMediaBtn.addEventListener('click', () => {
+      modeMediaBtn.classList.add('active');
+      modeTextBtn.classList.remove('active');
+      document.getElementById('intake-media-pane').hidden = false;
+      document.getElementById('intake-text-pane').hidden = true;
+    });
+
+    document.querySelectorAll('.lang-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.lang-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        selectedLangFilter = pill.dataset.lang || '';
+        applyLanguageFilterAndRender();
+      });
     });
 
     document.getElementById('fact-search-form').addEventListener('submit', async (e) => {
@@ -1594,7 +1899,7 @@
           <div class="card">
             <div class="card-header">
               <h4 style="margin: 0; color: var(--navy); font-size: 1rem;">${escapeHtml(f.topic)}</h4>
-              <span class="badge badge-verified_true">${f.similarity_score ? Math.round(f.similarity_score * 100) + '% match' : 'Related'}</span>
+              <span class="badge badge-verified_true">${formatMatchLabel(f.similarity_score)}</span>
             </div>
             <p class="card-text">${escapeHtml(f.official_fact)}</p>
             <div style="font-size: 0.85rem; color: var(--text-secondary); padding-top: 0.75rem; border-top: 1px solid var(--border-light);">
@@ -1631,24 +1936,27 @@
         const manifestStr = prov.manifest_id ? JSON.stringify(prov, null, 2) : '';
         resultBox.innerHTML = `
           <div class="alert-box">
-            <strong>📸 Image Received: ${escapeHtml(meta.filename)}</strong><br/>
-            <div style="margin-top: 0.5rem; font-size: 0.9rem;">
-              <div><strong>Details:</strong> ${escapeHtml(meta.format)}, ${escapeHtml(meta.dimensions || 'Unknown resolution')}</div>
-              ${prov.manifest_id ? `<div><strong>Track 1C Manifest:</strong> <code>${escapeHtml(prov.manifest_id)}</code> (SHA-256: <code>${escapeHtml(meta.sha256_prefix || '')}…</code>)</div>` : ''}
-              <div style="margin-top: 0.5rem;"><strong>Next Steps:</strong> ${escapeHtml(data.vision_summary)}</div>
+            <strong>📸 Image Screened: ${escapeHtml(meta.filename)}</strong><br/>
+            <div style="margin-top: 0.45rem; font-size: 0.9rem;">
+              <div><strong>File Details:</strong> ${escapeHtml(meta.format)}, ${escapeHtml(meta.dimensions || 'Standard resolution')}</div>
+              <div style="margin-top: 0.4rem;"><strong>What to Check Next:</strong> ${escapeHtml(data.vision_summary)}</div>
             </div>
-            ${manifestStr ? `
-            <div style="margin-top: 0.75rem;">
-              <button type="button" class="btn btn-outline btn-sm copy-manifest-btn" data-copy="${escapeHtml(manifestStr)}">Copy Provenance Manifest</button>
-            </div>
-            ` : ''}
             ${data.verification_checklist && data.verification_checklist.length ? `
             <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(5,150,105,0.3);">
-              <strong style="font-size: 0.9rem;">Verification Checklist:</strong>
+              <strong style="font-size: 0.9rem;">Step-by-Step Verification Checklist:</strong>
               <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.9rem; color: var(--text-secondary);">
                 ${data.verification_checklist.map(step => `<li>${escapeHtml(step)}</li>`).join('')}
               </ul>
             </div>
+            ` : ''}
+            ${manifestStr ? `
+            <details class="tech-drawer">
+              <summary>View Technical Manifest</summary>
+              <div style="margin-top: 0.5rem;">
+                <button type="button" class="btn btn-outline btn-sm copy-manifest-btn" data-copy="${escapeHtml(manifestStr)}">Copy Provenance Manifest</button>
+              </div>
+              <pre>${escapeHtml(manifestStr)}</pre>
+            </details>
             ` : ''}
           </div>
         `;
@@ -1664,6 +1972,27 @@
       }
     });
 
+    document.getElementById('sample-prov-btn')?.addEventListener('click', async () => {
+      const sampleText = 'INEC Official Notice: Voters already in the queue at 2:30 PM will be allowed to cast their ballots.';
+      document.getElementById('prov-text').value = sampleText;
+      const key = getReviewerKey();
+      if (!key) return;
+      try {
+        const res = await fetchJson(`${API}/provenance/sign`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Reviewer-Key': key },
+          body: JSON.stringify({
+            text: sampleText,
+            publisher: 'INEC Voter Education Desk',
+            title: 'Voting Queue Cutoff Clarification',
+          }),
+        });
+        document.getElementById('prov-manifest').value = JSON.stringify(res.manifest, null, 2);
+      } catch (err) {
+        document.getElementById('provenance-result').innerHTML = `<div class="error-box">Could not generate sample seal: ${escapeHtml(err.message)}</div>`;
+      }
+    });
+
     document.getElementById('provenance-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('prov-submit');
@@ -1672,7 +2001,7 @@
       try {
         parsedManifest = JSON.parse(document.getElementById('prov-manifest').value);
       } catch {
-        resultBox.innerHTML = '<div class="error-box">Manifest must be valid JSON.</div>';
+        resultBox.innerHTML = '<div class="error-box">That does not look like a valid verification seal. Click <strong>Try with Sample Official Statement</strong> above to load a valid seal.</div>';
         return;
       }
       btn.disabled = true;
@@ -1693,18 +2022,119 @@
             <strong>${badge}</strong><br/>
             <div style="margin-top: 0.4rem; font-size: 0.9rem;">${escapeHtml(res.reason || '')}</div>
             ${res.publisher ? `<div style="margin-top: 0.3rem; font-size: 0.85rem;"><strong>Publisher:</strong> ${escapeHtml(res.publisher)}</div>` : ''}
+            <details class="tech-drawer">
+              <summary>View Technical Manifest</summary>
+              <pre>${escapeHtml(JSON.stringify(res, null, 2))}</pre>
+            </details>
           </div>
         `;
       } catch (err) {
         resultBox.innerHTML = `<div class="error-box">Verification error: ${escapeHtml(err.message)}</div>`;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Verify Signature & Integrity';
+        btn.textContent = 'Check Authenticity';
       }
+    });
+
+    // My Recent Checks (localStorage auto-tracking for submitters)
+    const MY_CHECKS_KEY = 'sentinel_my_checks';
+
+    function getMyChecks() {
+      try {
+        return JSON.parse(localStorage.getItem(MY_CHECKS_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMyCheck(entry) {
+      const list = getMyChecks().filter(item => item.id !== entry.id);
+      list.unshift(entry);
+      localStorage.setItem(MY_CHECKS_KEY, JSON.stringify(list.slice(0, 10)));
+    }
+
+    async function refreshMyChecks() {
+      const panel = document.getElementById('my-checks-panel');
+      const listEl = document.getElementById('my-checks-list');
+      const badgeEl = document.getElementById('my-checks-badge');
+      let items = getMyChecks();
+      if (!items.length) {
+        panel.hidden = true;
+        badgeEl.classList.add('hidden');
+        return;
+      }
+
+      panel.hidden = false;
+      const updated = [];
+      let readyCount = 0;
+
+      for (const item of items) {
+        try {
+          const fresh = await fetchJson(`${API}/claims/${item.id}`);
+          item.status = fresh.status;
+          if (fresh.status !== 'pending_human_review') readyCount += 1;
+          updated.push(item);
+        } catch {
+          // Skip deleted/reset claims silently
+        }
+      }
+      localStorage.setItem(MY_CHECKS_KEY, JSON.stringify(updated));
+
+      if (readyCount > 0) {
+        badgeEl.textContent = `${readyCount} Verdict${readyCount > 1 ? 's' : ''} Ready`;
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+
+      if (!updated.length) {
+        panel.hidden = true;
+        return;
+      }
+
+      listEl.innerHTML = updated.map(item => {
+        const statusName = STATUS_LABELS[item.status] || item.status;
+        const langName = LANG_LABELS[item.language] || item.language;
+        const sevClass = item.status === 'verified_true'
+          ? 'sev-verified'
+          : (item.status === 'debunked' || item.status === 'misleading' ? 'sev-urgent' : 'sev-review');
+        return `
+          <article class="card ${sevClass}">
+            <div class="card-meta">
+              <span class="badge badge-${escapeHtml(item.status)}">${escapeHtml(statusName)}</span>
+              <span class="badge badge-neutral">${escapeHtml(langName)}</span>
+            </div>
+            <p class="card-text">${escapeHtml(item.text)}</p>
+            <div class="card-footer">
+              <span class="item-sub">${item.status === 'pending_human_review' ? 'Waiting for human fact-checker' : 'Human verdict ready'}</span>
+              <button type="button" class="btn btn-outline btn-sm view-my-check-btn" data-claim-id="${item.id}">View Verdict &amp; Reply</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('my-checks-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.view-my-check-btn');
+      if (btn && btn.dataset.claimId) {
+        openReviewModal(Number(btn.dataset.claimId), true);
+      }
+    });
+
+    document.getElementById('clear-my-checks-btn').addEventListener('click', () => {
+      localStorage.removeItem(MY_CHECKS_KEY);
+      refreshMyChecks();
     });
 
     checkHealth();
     loadDashboard();
+    refreshMyChecks();
+
+    // Open shared ?claim=ID status link in read-only verdict drawer
+    const sharedClaimId = new URLSearchParams(window.location.search).get('claim');
+    if (sharedClaimId && /^\d+$/.test(sharedClaimId)) {
+      openReviewModal(Number(sharedClaimId), true);
+    }
   </script>
 </body>
 </html>

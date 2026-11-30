@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_
 from app.models.verified_fact import VerifiedFact
 from app.services.embeddings import generate_embedding
+from app.services.nlp.multilingual import clean_and_normalize_text
 
 
 async def search_relevant_facts(
@@ -12,14 +13,15 @@ async def search_relevant_facts(
     top_k: int = 3,
     topic_filter: Optional[str] = None,
     query_embedding: Optional[List[float]] = None,
-    min_similarity: float = 0.25,
+    min_similarity: float = 0.22,
 ) -> List[Dict[str, Any]]:
     """
     Searches verified electoral facts using pgvector cosine distance on semantic embeddings,
     returning ranked matches with similarity_score (0.0 to 1.0).
-    Falls back to keyword matching if vector search is unavailable.
+    Falls back to keyword matching if vector search yields no matches.
     """
-    query_vec = query_embedding or generate_embedding(query_text)
+    normalized_query = clean_and_normalize_text(query_text) or query_text
+    query_vec = query_embedding or generate_embedding(normalized_query)
 
     results: List[Dict[str, Any]] = []
     try:
@@ -46,27 +48,34 @@ async def search_relevant_facts(
                 "source_url": fact.source_url,
                 "similarity_score": similarity,
             })
+
+        if results:
+            return results
     except Exception:
-        search_words = [w for w in re.findall(r"\w+", query_text.lower()) if len(w) > 3][:3]
-        if search_words:
-            conditions = [
-                or_(
-                    VerifiedFact.claim_summary.ilike(f"%{w}%"),
-                    VerifiedFact.official_fact.ilike(f"%{w}%"),
-                )
-                for w in search_words
-            ]
-            fallback_query = select(VerifiedFact).where(or_(*conditions)).limit(top_k)
-            fallback_facts = (await db.scalars(fallback_query)).all()
-            for fact in fallback_facts:
-                results.append({
-                    "id": fact.id,
-                    "topic": fact.topic,
-                    "claim_summary": fact.claim_summary,
-                    "official_fact": fact.official_fact,
-                    "official_source": fact.official_source,
-                    "source_url": fact.source_url,
-                    "similarity_score": None,
-                })
+        pass
+
+    # Keyword fallback for short acronyms/terms (e.g. "BVAS", "IReV", "PVC")
+    search_words = [w for w in re.findall(r"\w+", f"{query_text} {normalized_query}".lower()) if len(w) >= 3][:4]
+    if search_words:
+        conditions = [
+            or_(
+                VerifiedFact.topic.ilike(f"%{w}%"),
+                VerifiedFact.claim_summary.ilike(f"%{w}%"),
+                VerifiedFact.official_fact.ilike(f"%{w}%"),
+            )
+            for w in search_words
+        ]
+        fallback_query = select(VerifiedFact).where(or_(*conditions)).limit(top_k)
+        fallback_facts = (await db.scalars(fallback_query)).all()
+        for fact in fallback_facts:
+            results.append({
+                "id": fact.id,
+                "topic": fact.topic,
+                "claim_summary": fact.claim_summary,
+                "official_fact": fact.official_fact,
+                "official_source": fact.official_source,
+                "source_url": fact.source_url,
+                "similarity_score": 0.45,
+            })
 
     return results
