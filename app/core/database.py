@@ -1,15 +1,46 @@
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy import text
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Dict, Any, Tuple
 from app.core.config import settings
+
+
+def _prepare_asyncpg_url(raw_url: str) -> Tuple[str, Dict[str, Any]]:
+    """
+    Normalizes standard PostgreSQL URLs (e.g. Neon, Render) for SQLAlchemy + asyncpg:
+    - Rewrites postgres:// or postgresql:// to postgresql+asyncpg://
+    - Strips libpq-only query params (sslmode, channel_binding) and passes ssl='require' via connect_args.
+    """
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+
+    parsed = urlparse(url)
+    params = parse_qs(parsed.query, keep_blank_values=True)
+    sslmode = (params.pop("sslmode", [""])[0] or "").lower()
+    params.pop("channel_binding", None)
+
+    connect_args: Dict[str, Any] = {}
+    if sslmode in ("require", "verify-ca", "verify-full") or "neon.tech" in (parsed.hostname or ""):
+        connect_args["ssl"] = "require"
+
+    clean_query = urlencode({k: v[0] for k, v in params.items()})
+    clean_url = urlunparse(parsed._replace(query=clean_query))
+    return clean_url, connect_args
+
+
+_db_url, _connect_args = _prepare_asyncpg_url(settings.DATABASE_URL)
 
 # Create async engine
 engine = create_async_engine(
-    settings.DATABASE_URL,
+    _db_url,
     echo=settings.DEBUG,
     future=True,
     pool_pre_ping=True,
+    connect_args=_connect_args,
 )
 
 # Async session factory

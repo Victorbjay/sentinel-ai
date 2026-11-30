@@ -7,6 +7,7 @@ from app.services.nlp.multilingual import (
     pseudonymize_author,
 )
 from app.core.security import verify_reviewer_key
+from app.core.database import _prepare_asyncpg_url
 from fastapi import HTTPException
 from app.models.claim import ClaimLanguage
 from app.services.embeddings import generate_embedding
@@ -129,3 +130,12 @@ async def test_reviewer_key_verification():
     with pytest.raises(HTTPException) as exc:
         await verify_reviewer_key("wrong-key")
     assert exc.value.status_code == 401
+
+
+def test_prepare_asyncpg_url_neon():
+    raw = "postgresql://user:pass@ep-red-sky.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    clean_url, connect_args = _prepare_asyncpg_url(raw)
+    assert clean_url.startswith("postgresql+asyncpg://")
+    assert "sslmode" not in clean_url
+    assert "channel_binding" not in clean_url
+    assert connect_args.get("ssl") == "require"
