@@ -33,3 +33,8 @@ htmlcov/
 # OS specific
 .DS_Store
 Thumbs.db
+
+# Local browser test scratch
+node_modules/
+package.json
+package-lock.json

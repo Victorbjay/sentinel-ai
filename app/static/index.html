@@ -1012,6 +1012,18 @@
       web_blog: 'News / Blog'
     };
 
+    function getReviewerKey() {
+      let key = sessionStorage.getItem('sentinel_reviewer_key') || '';
+      if (!key) {
+        key = window.prompt('Enter Observer Access Key to authorize this action:') || '';
+        if (key.trim()) {
+          key = key.trim();
+          sessionStorage.setItem('sentinel_reviewer_key', key);
+        }
+      }
+      return key;
+    }
+
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str)
@@ -1267,7 +1279,7 @@
               <label for="rev-key">Observer Access Key <span aria-hidden="true">*</span></label>
               <span id="rev-key-hint" class="hint">Shared observer key or per-reviewer RBAC token.</span>
               <div class="password-wrap">
-                <input type="password" id="rev-key" name="reviewer_key" required value="sentinel-observer-2026" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="rev-key-hint" style="flex: 1;" />
+                <input type="password" id="rev-key" name="reviewer_key" required placeholder="Enter Observer Access Key" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="rev-key-hint" style="flex: 1;" />
                 <button type="button" class="btn btn-outline btn-sm" id="toggle-rev-key" aria-pressed="false" aria-label="Show observer access key">Show</button>
               </div>
             </div>
@@ -1298,6 +1310,9 @@
           ` : ''}
         `;
 
+        const cachedKey = sessionStorage.getItem('sentinel_reviewer_key');
+        if (cachedKey) document.getElementById('rev-key').value = cachedKey;
+
         body.querySelectorAll('.copy-btn').forEach(btn => {
           btn.addEventListener('click', () => copyReply(btn, btn.dataset.copy));
         });
@@ -1319,11 +1334,12 @@
           const errBox = document.getElementById('hitl-error');
           errBox.innerHTML = '';
           try {
+            const enteredKey = document.getElementById('rev-key').value.trim();
             await fetchJson(`${API}/reviews/`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'X-Reviewer-Key': document.getElementById('rev-key').value.trim(),
+                'X-Reviewer-Key': enteredKey,
               },
               body: JSON.stringify({
                 claim_id: claimId,
@@ -1333,6 +1349,7 @@
                 rationale: document.getElementById('rev-rationale').value,
               }),
             });
+            if (enteredKey) sessionStorage.setItem('sentinel_reviewer_key', enteredKey);
             modal.close();
             await loadDashboard();
           } catch (err) {
@@ -1508,14 +1525,22 @@
     });
 
     document.getElementById('simulate-btn').addEventListener('click', async () => {
+      const key = getReviewerKey();
+      if (!key) return;
       const btn = document.getElementById('simulate-btn');
       btn.disabled = true;
       btn.textContent = '⏳ Loading samples...';
       try {
-        const res = await fetchJson(`${API}/simulate/run`, { method: 'POST' });
+        const res = await fetchJson(`${API}/simulate/run`, {
+          method: 'POST',
+          headers: { 'X-Reviewer-Key': key },
+        });
         showGlobalMessage(escapeHtml(res.message), false);
         await loadDashboard();
       } catch (err) {
+        if (String(err.message).includes('401') || String(err.message).includes('Invalid')) {
+          sessionStorage.removeItem('sentinel_reviewer_key');
+        }
         showGlobalMessage(`Demo error: ${escapeHtml(err.message)}`, true);
       } finally {
         btn.disabled = false;
@@ -1527,16 +1552,24 @@
       if (!confirm('Clear all demo reports and trending rumors so you can start fresh? (Official INEC rules are kept.)')) {
         return;
       }
+      const key = getReviewerKey();
+      if (!key) return;
       const btn = document.getElementById('reset-btn');
       btn.disabled = true;
       try {
-        const res = await fetchJson(`${API}/simulate/reset`, { method: 'POST' });
+        const res = await fetchJson(`${API}/simulate/reset`, {
+          method: 'POST',
+          headers: { 'X-Reviewer-Key': key },
+        });
         selectedClusterId = null;
         selectedClusterTitle = '';
         document.getElementById('ingest-result').innerHTML = '';
         showGlobalMessage(escapeHtml(res.message), false);
         await loadDashboard();
       } catch (err) {
+        if (String(err.message).includes('401') || String(err.message).includes('Invalid')) {
+          sessionStorage.removeItem('sentinel_reviewer_key');
+        }
         showGlobalMessage(`Reset failed: ${escapeHtml(err.message)}`, true);
       } finally {
         btn.disabled = false;

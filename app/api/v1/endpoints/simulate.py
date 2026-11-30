@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from typing import List, Dict, Any
 from app.core.database import get_db
+from app.core.security import verify_reviewer_key
 from app.models.claim import Claim, ClaimStatus
 from app.models.narrative import NarrativeCluster
 from app.services.nlp.multilingual import (
@@ -70,7 +71,10 @@ SYNTHETIC_ELECTION_FEED: List[Dict[str, Any]] = [
 
 
 @router.post("/run")
-async def run_election_day_simulation(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
+async def run_election_day_simulation(
+    db: AsyncSession = Depends(get_db),
+    _auth: str = Depends(verify_reviewer_key),
+) -> Dict[str, Any]:
     """
     Injects a synthetic, NDPA-compliant multilingual batch of election-day claims
     (Pidgin, English, Hausa, Yoruba, Igbo). Idempotent: skips if already loaded.
@@ -144,7 +148,10 @@ async def run_election_day_simulation(db: AsyncSession = Depends(get_db)) -> Dic
 
 
 @router.post("/reset")
-async def reset_demo_data(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
+async def reset_demo_data(
+    db: AsyncSession = Depends(get_db),
+    _auth: str = Depends(verify_reviewer_key),
+) -> Dict[str, Any]:
     """
     Clears all synthetic demo claims and empty narrative clusters so testers/judges
     can run a clean demonstration from scratch (preserves verified INEC facts).
