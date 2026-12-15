@@ -12,7 +12,8 @@ from fastapi import HTTPException
 from app.models.claim import ClaimLanguage
 from app.services.embeddings import generate_embedding
 from app.services.clustering import _update_running_centroid, _compute_threat_level
-from app.services.explainer import generate_explainability_brief
+from app.services.explainer import generate_explainability_brief, build_azure_chat_url
+from app.core.config import settings
 from app.models.narrative import ThreatLevel
 import pytest
 
@@ -139,3 +140,18 @@ def test_prepare_asyncpg_url_neon():
     assert "sslmode" not in clean_url
     assert "channel_binding" not in clean_url
     assert connect_args.get("ssl") == "require"
+
+
+def test_build_azure_chat_url(monkeypatch):
+    monkeypatch.setattr(settings, "AZURE_OPENAI_ENDPOINT", "https://sentinel-ai-openai.openai.azure.com/")
+    monkeypatch.setattr(settings, "AZURE_OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "AZURE_OPENAI_DEPLOYMENT", "gpt-4o-mini")
+    monkeypatch.setattr(settings, "AZURE_OPENAI_API_VERSION", "2024-10-21")
+    url = build_azure_chat_url()
+    assert (
+        url
+        == "https://sentinel-ai-openai.openai.azure.com/openai/deployments/gpt-4o-mini/chat/completions?api-version=2024-10-21"
+    )
+
+    monkeypatch.setattr(settings, "AZURE_OPENAI_API_KEY", "")
+    assert build_azure_chat_url() is None

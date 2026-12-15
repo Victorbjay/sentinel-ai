@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional
 import httpx
 from PIL import Image, ExifTags
 from app.core.config import settings
+from app.services.explainer import build_azure_chat_url
 from app.services.provenance import create_provenance_manifest
 
 logger = logging.getLogger(__name__)
@@ -55,19 +56,64 @@ def inspect_image_metadata(image_bytes: bytes, filename: str) -> Dict[str, Any]:
     return info
 
 
+_VISION_SCREEN_PROMPT = (
+    "You are an impartial electoral verification assistant (Track 1D). "
+    "Do NOT declare the image real or fake and do NOT declare election outcomes. "
+    "In 3 concise bullet points: (1) transcribe any visible electoral claim or figures, "
+    "(2) note any visible formatting/provenance cues a human should verify, and "
+    "(3) suggest what official INEC record (e.g., Form EC8A on IReV) to compare against."
+)
+
+
+async def _try_azure_openai_vision_screen(image_bytes: bytes, mime_type: str) -> Optional[str]:
+    """Primary Azure OpenAI (gpt-4o-mini) Vision extraction of visible electoral claims."""
+    url = build_azure_chat_url()
+    if not url:
+        return None
+
+    b64 = base64.b64encode(image_bytes).decode("utf-8")
+    data_uri = f"data:{mime_type};base64,{b64}"
+    payload = {
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": _VISION_SCREEN_PROMPT},
+                    {"type": "image_url", "image_url": {"url": data_uri, "detail": "auto"}},
+                ],
+            }
+        ],
+        "max_tokens": 300,
+        "temperature": 0.2,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                url,
+                headers={"api-key": settings.AZURE_OPENAI_API_KEY, "Content-Type": "application/json"},
+                json=payload,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                choices = data.get("choices", [])
+                if choices:
+                    content = choices[0].get("message", {}).get("content")
+                    if content:
+                        return content.strip()
+            else:
+                logger.warning(f"Azure OpenAI Vision screening returned HTTP {resp.status_code}")
+    except Exception as e:
+        logger.warning(f"Azure OpenAI Vision screening failed: {e}")
+    return None
+
+
 async def _try_gemini_vision_screen(image_bytes: bytes, mime_type: str) -> Optional[str]:
     """Optional Gemini 2.0 Flash Vision extraction of visible electoral claims."""
     if not settings.GEMINI_API_KEY:
         return None
 
     b64 = base64.b64encode(image_bytes).decode("utf-8")
-    prompt = (
-        "You are an impartial electoral verification assistant (Track 1D). "
-        "Do NOT declare the image real or fake and do NOT declare election outcomes. "
-        "In 3 concise bullet points: (1) transcribe any visible electoral claim or figures, "
-        "(2) note any visible formatting/provenance cues a human should verify, and "
-        "(3) suggest what official INEC record (e.g., Form EC8A on IReV) to compare against."
-    )
+    prompt = _VISION_SCREEN_PROMPT
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
         f"gemini-2.0-flash:generateContent?key={settings.GEMINI_API_KEY}"
@@ -108,7 +154,9 @@ async def screen_media_artifact(
     screening manifest, and guides human verification steps.
     """
     metadata = inspect_image_metadata(image_bytes, filename)
-    vision_notes = await _try_gemini_vision_screen(image_bytes, mime_type)
+    vision_notes = await _try_azure_openai_vision_screen(image_bytes, mime_type)
+    if not vision_notes:
+        vision_notes = await _try_gemini_vision_screen(image_bytes, mime_type)
 
     provenance_manifest = create_provenance_manifest(
         content=image_bytes,

@@ -55,6 +55,81 @@ def _build_multilingual_clarifications(
     return clarifications
 
 
+def _build_rationale_prompt(
+    cleaned_text: str,
+    matched_facts: List[Dict[str, Any]],
+    risk_score: float,
+) -> str:
+    facts_context = "\n".join(
+        f"- [{f.get('topic')}] {f.get('official_fact')} (Source: {f.get('official_source')})"
+        for f in matched_facts
+    )
+    return (
+        "You are an impartial electoral fact-checking assistant for Nigeria's #AI4Elections monitor. "
+        "Never declare election winners or make legal determinations of fraud. "
+        "In 2-3 concise sentences, explain why the following claim is flagged for human review "
+        "and how it compares against the verified INEC facts below.\n\n"
+        f"Claim: {cleaned_text}\nRisk Score: {risk_score}\nVerified Facts:\n{facts_context}"
+    )
+
+
+def build_azure_chat_url() -> Optional[str]:
+    """Build the Azure OpenAI Chat Completions URL when endpoint & key are configured."""
+    endpoint = (settings.AZURE_OPENAI_ENDPOINT or "").strip().rstrip("/")
+    if not endpoint or not settings.AZURE_OPENAI_API_KEY or not settings.AZURE_OPENAI_DEPLOYMENT:
+        return None
+    return (
+        f"{endpoint}/openai/deployments/{settings.AZURE_OPENAI_DEPLOYMENT}"
+        f"/chat/completions?api-version={settings.AZURE_OPENAI_API_VERSION}"
+    )
+
+
+async def _try_azure_openai_rationale(
+    cleaned_text: str,
+    matched_facts: List[Dict[str, Any]],
+    risk_score: float,
+) -> Optional[str]:
+    """Primary Azure OpenAI (gpt-4o-mini) call when Azure OpenAI credentials are configured."""
+    url = build_azure_chat_url()
+    if not url:
+        return None
+
+    prompt = _build_rationale_prompt(cleaned_text, matched_facts, risk_score)
+    payload = {
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are an impartial electoral fact-checking assistant for Nigeria's #AI4Elections monitor. "
+                    "Never declare election winners or make legal determinations of fraud."
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": 220,
+        "temperature": 0.2,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                url,
+                headers={"api-key": settings.AZURE_OPENAI_API_KEY, "Content-Type": "application/json"},
+                json=payload,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                choices = data.get("choices", [])
+                if choices:
+                    content = choices[0].get("message", {}).get("content")
+                    if content:
+                        return content.strip()
+            else:
+                logger.warning(f"Azure OpenAI rationale returned HTTP {resp.status_code}")
+    except Exception as e:
+        logger.warning(f"Azure OpenAI rationale generation failed, checking fallback: {e}")
+    return None
+
+
 async def _try_gemini_rationale(
     cleaned_text: str,
     matched_facts: List[Dict[str, Any]],
@@ -64,17 +139,7 @@ async def _try_gemini_rationale(
     if not settings.GEMINI_API_KEY:
         return None
 
-    facts_context = "\n".join(
-        f"- [{f.get('topic')}] {f.get('official_fact')} (Source: {f.get('official_source')})"
-        for f in matched_facts
-    )
-    prompt = (
-        "You are an impartial electoral fact-checking assistant for Nigeria's #AI4Elections monitor. "
-        "Never declare election winners or make legal determinations of fraud. "
-        "In 2-3 concise sentences, explain why the following claim is flagged for human review "
-        "and how it compares against the verified INEC facts below.\n\n"
-        f"Claim: {cleaned_text}\nRisk Score: {risk_score}\nVerified Facts:\n{facts_context}"
-    )
+    prompt = _build_rationale_prompt(cleaned_text, matched_facts, risk_score)
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
         f"gemini-2.0-flash:generateContent?key={settings.GEMINI_API_KEY}"
@@ -124,7 +189,9 @@ async def generate_explainability_brief(
     abstention_threshold = 0.48
     should_abstain = confidence < abstention_threshold or top_fact is None
 
-    llm_rationale = await _try_gemini_rationale(cleaned_text, matched_facts, risk_score)
+    llm_rationale = await _try_azure_openai_rationale(cleaned_text, matched_facts, risk_score)
+    if not llm_rationale:
+        llm_rationale = await _try_gemini_rationale(cleaned_text, matched_facts, risk_score)
     if llm_rationale:
         rationale = llm_rationale
     elif not semantic_ok:

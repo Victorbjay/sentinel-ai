@@ -36,7 +36,11 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL_NAME: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     EMBEDDING_DIMENSION: int = 384
 
-    # Optional AI Keys
+    # Optional AI Keys (Azure OpenAI takes priority over Gemini when configured)
+    AZURE_OPENAI_ENDPOINT: str = ""
+    AZURE_OPENAI_API_KEY: str = ""
+    AZURE_OPENAI_DEPLOYMENT: str = "gpt-4o-mini"
+    AZURE_OPENAI_API_VERSION: str = "2024-10-21"
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
 
