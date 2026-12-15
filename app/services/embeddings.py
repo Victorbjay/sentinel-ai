@@ -1,35 +1,51 @@
+import asyncio
 import hashlib
 import logging
 import math
 import os
 import re
-from functools import lru_cache
-from typing import List
+import threading
+from typing import Any, List, Optional
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 FALLBACK_BACKEND = "fallback-hash"
 
+_model_lock = threading.Lock()
+_cached_model: Optional[Any] = None
+_model_initialized = False
 
-@lru_cache(maxsize=1)
+
 def _get_embedding_model():
     """
-    Lazy-loads the lightweight ONNX-based FastEmbed multilingual model (384-dim).
+    Thread-safe lazy loader for the lightweight ONNX-based FastEmbed multilingual model (384-dim).
     Defaults to sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
     for English, Pidgin, Hausa, Yoruba, and Igbo coverage.
     """
-    try:
-        from fastembed import TextEmbedding
+    global _cached_model, _model_initialized
+    if _model_initialized:
+        return _cached_model
 
-        model_name = settings.EMBEDDING_MODEL_NAME
-        # The Docker image pre-downloads the model into FASTEMBED_CACHE_PATH so startup needs no network.
-        cache_dir = os.environ.get("FASTEMBED_CACHE_PATH")
-        logger.info(f"Loading FastEmbed model: {model_name}")
-        return TextEmbedding(model_name=model_name, cache_dir=cache_dir)
-    except Exception as e:
-        logger.warning(f"FastEmbed unavailable ({e}); falling back to deterministic hash embeddings.")
-        return None
+    with _model_lock:
+        if _model_initialized:
+            return _cached_model
+        try:
+            from fastembed import TextEmbedding
+
+            model_name = settings.EMBEDDING_MODEL_NAME
+            # The Docker image pre-downloads the model into FASTEMBED_CACHE_PATH so startup needs no network.
+            cache_dir = os.environ.get("FASTEMBED_CACHE_PATH")
+            logger.info(f"Loading FastEmbed model: {model_name}")
+            kwargs: dict[str, Any] = {"model_name": model_name, "cache_dir": cache_dir}
+            if settings.EMBEDDING_THREADS is not None:
+                kwargs["threads"] = settings.EMBEDDING_THREADS
+            _cached_model = TextEmbedding(**kwargs)
+        except Exception as e:
+            logger.warning(f"FastEmbed unavailable ({e}); falling back to deterministic hash embeddings.")
+            _cached_model = None
+        _model_initialized = True
+        return _cached_model
 
 
 def embedding_backend() -> str:
@@ -86,3 +102,8 @@ def generate_embedding(text: str) -> List[float]:
             logger.warning(f"FastEmbed inference error ({e}); using fallback.")
 
     return _fallback_deterministic_embedding(text, settings.EMBEDDING_DIMENSION)
+
+
+async def generate_embedding_async(text: str) -> List[float]:
+    """Non-blocking wrapper that offloads ONNX embedding inference to a worker thread."""
+    return await asyncio.to_thread(generate_embedding, text)

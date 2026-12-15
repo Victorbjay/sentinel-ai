@@ -1,26 +1,36 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from typing import List
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.limiter import limiter
+from app.core.security import verify_reviewer_key
 from app.models.verified_fact import VerifiedFact
 from app.schemas.verified_fact import VerifiedFactCreate, VerifiedFactRead, FactSearchQuery
-from app.services.embeddings import generate_embedding
+from app.services.embeddings import generate_embedding_async, semantic_model_available
 from app.services.rag import search_relevant_facts
 
 router = APIRouter()
 
 
 @router.post("/", response_model=VerifiedFactRead, status_code=201)
-async def create_verified_fact(payload: VerifiedFactCreate, db: AsyncSession = Depends(get_db)):
-    """Creates an authoritative verified electoral fact with generated semantic embedding."""
+@limiter.limit(settings.RATE_LIMIT_INGEST)
+async def create_verified_fact(
+    request: Request,
+    payload: VerifiedFactCreate,
+    db: AsyncSession = Depends(get_db),
+    _auth: str = Depends(verify_reviewer_key),
+):
+    """Creates an authoritative verified electoral fact with generated semantic embedding (accredited reviewers only)."""
     embedding = payload.embedding
     if not embedding:
-        embedding = generate_embedding(
-            f"{payload.topic} {payload.claim_summary} {payload.official_fact}"
-        )
+        if semantic_model_available():
+            embedding = await generate_embedding_async(
+                f"{payload.topic} {payload.claim_summary} {payload.official_fact}"
+            )
+        else:
+            embedding = None
 
     fact = VerifiedFact(
         topic=payload.topic,
@@ -53,11 +63,12 @@ async def list_verified_facts(
 @router.post("/search")
 @limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def search_facts(request: Request, payload: FactSearchQuery, db: AsyncSession = Depends(get_db)):
-    """Executes pgvector similarity search against verified electoral facts."""
+    """Executes pgvector similarity search (or keyword fallback when offline) against verified electoral facts."""
     matches = await search_relevant_facts(
         db,
         query_text=payload.query_text,
         top_k=payload.top_k,
         topic_filter=payload.topic_filter,
+        query_embedding=None,
     )
     return {"query": payload.query_text, "results": matches}

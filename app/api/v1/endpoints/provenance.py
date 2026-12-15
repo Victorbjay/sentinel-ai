@@ -1,5 +1,5 @@
 import json
-from typing import Any, Dict
+from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from app.core.config import settings
 from app.core.limiter import limiter
@@ -8,6 +8,29 @@ from app.schemas.provenance import ProvenanceSignRequest, ProvenanceVerifyReques
 from app.services.provenance import create_provenance_manifest, verify_provenance_manifest
 
 router = APIRouter()
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+_UPLOAD_CHUNK_SIZE = 64 * 1024
+
+
+async def _read_bounded_upload(
+    file: UploadFile,
+    max_bytes: int = MAX_UPLOAD_BYTES,
+    error_detail: str = "File exceeds 5 MB limit.",
+) -> bytes:
+    """Streams an uploaded file in bounded chunks, aborting immediately with 413 if > max_bytes."""
+    chunks: List[bytes] = []
+    total = 0
+    while True:
+        remaining = max_bytes + 1 - total
+        chunk = await file.read(min(_UPLOAD_CHUNK_SIZE, remaining))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=413, detail=error_detail)
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 @router.post("/sign")
@@ -18,7 +41,7 @@ async def sign_official_communication(
     reviewer: Dict[str, Any] = Depends(get_verified_reviewer),
 ) -> Dict[str, Any]:
     """
-    Track 1C Content Provenance: signs an official advisory or verified fact-check
+    Track 1C Content Provenance (Sently AI): signs an official advisory or verified fact-check
     with a C2PA-inspired SHA-256 + HMAC provenance manifest (accredited reviewers only).
     """
     manifest = create_provenance_manifest(
@@ -29,8 +52,9 @@ async def sign_official_communication(
         source_url=payload.source_url,
         extra_assertions=[
             {
-                "label": "sentinel.signer",
+                "label": "sently.signer",
                 "data": {
+                    "product": "Sently AI",
                     "reviewer_role": reviewer["role"],
                     "reviewer_name": reviewer.get("name") or "accredited_key_holder",
                 },
@@ -65,11 +89,9 @@ async def verify_file_provenance(
 ) -> Dict[str, Any]:
     """
     Track 1C Content Provenance: verifies uploaded image/document bytes against
-    a JSON provenance manifest.
+    a JSON provenance manifest using bounded streaming reads.
     """
-    contents = await file.read()
-    if len(contents) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="File exceeds 5 MB limit.")
+    contents = await _read_bounded_upload(file, MAX_UPLOAD_BYTES, "File exceeds 5 MB limit.")
     try:
         manifest = json.loads(manifest_json)
     except json.JSONDecodeError as exc:

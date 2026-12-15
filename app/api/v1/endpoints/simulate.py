@@ -7,11 +7,12 @@ from app.core.security import verify_reviewer_key
 from app.models.claim import Claim, ClaimStatus
 from app.models.narrative import NarrativeCluster
 from app.services.nlp.multilingual import (
+    scrub_pii,
     process_claim_text,
     compute_claim_risk_score,
     compute_triage_priority,
 )
-from app.services.embeddings import generate_embedding
+from app.services.embeddings import generate_embedding_async, semantic_model_available
 from app.services.clustering import assign_claim_to_narrative
 from app.services.rag import search_relevant_facts
 
@@ -90,19 +91,21 @@ async def run_election_day_simulation(
     )
 
     ingested = []
+    semantic_ok = semantic_model_available()
     for item in SYNTHETIC_ELECTION_FEED:
         if item["author_anonymized_id"] in existing_ids:
             continue
 
-        cleaned, lang = process_claim_text(item["raw_text"])
-        risk = compute_claim_risk_score(item["raw_text"], cleaned)
+        scrubbed_raw = scrub_pii(item["raw_text"])
+        cleaned, lang = process_claim_text(scrubbed_raw)
+        risk = compute_claim_risk_score(scrubbed_raw, cleaned)
         spread = int(item.get("spread_score", 50))
         has_media = bool(item.get("synthetic_media_attached", False))
         priority = compute_triage_priority(risk, spread, has_media)
-        embedding = generate_embedding(cleaned)
+        embedding = await generate_embedding_async(cleaned) if semantic_ok else None
 
         claim = Claim(
-            raw_text=item["raw_text"],
+            raw_text=scrubbed_raw,
             cleaned_text=cleaned,
             source_platform=item["source_platform"],
             author_anonymized_id=item["author_anonymized_id"],
@@ -119,7 +122,11 @@ async def run_election_day_simulation(
         await db.refresh(claim)
 
         cluster, is_new = await assign_claim_to_narrative(db, claim, embedding)
-        facts = await search_relevant_facts(db, cleaned, top_k=1, query_embedding=embedding)
+        facts = (
+            await search_relevant_facts(db, cleaned, top_k=1, query_embedding=embedding)
+            if semantic_ok
+            else []
+        )
 
         ingested.append({
             "claim_id": claim.id,

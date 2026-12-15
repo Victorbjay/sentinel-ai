@@ -1,26 +1,50 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from typing import List, Optional, Dict, Any, Literal
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.limiter import limiter
-from app.models.claim import Claim, ClaimStatus
+from app.models.claim import Claim, ClaimLanguage, ClaimStatus
 from app.models.narrative import NarrativeCluster, ThreatLevel
 from app.schemas.claim import ClaimCreate, ClaimRead, ClaimWithVerification
 from app.services.nlp.multilingual import (
+    scrub_pii,
     process_claim_text,
     compute_claim_risk_score,
     compute_triage_priority,
     pseudonymize_author,
 )
-from app.services.embeddings import generate_embedding
+from app.services.embeddings import generate_embedding_async, semantic_model_available
 from app.services.clustering import assign_claim_to_narrative
 from app.services.rag import search_relevant_facts
 from app.services.explainer import generate_explainability_brief
 from app.services.media_screening import screen_media_artifact
 
 router = APIRouter()
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+_UPLOAD_CHUNK_SIZE = 64 * 1024
+
+
+async def _read_bounded_upload(
+    file: UploadFile,
+    max_bytes: int = MAX_UPLOAD_BYTES,
+    error_detail: str = "Image exceeds 5 MB limit.",
+) -> bytes:
+    """Streams an uploaded file in bounded chunks, aborting immediately with 413 if > max_bytes."""
+    chunks: List[bytes] = []
+    total = 0
+    while True:
+        remaining = max_bytes + 1 - total
+        chunk = await file.read(min(_UPLOAD_CHUNK_SIZE, remaining))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=413, detail=error_detail)
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 @router.get("/stats")
@@ -53,19 +77,21 @@ async def get_monitoring_stats(db: AsyncSession = Depends(get_db)) -> Dict[str, 
 @limiter.limit(settings.RATE_LIMIT_INGEST)
 async def ingest_claim(request: Request, payload: ClaimCreate, db: AsyncSession = Depends(get_db)):
     """
-    Ingests an election-related claim or social signal, cleans and normalizes it,
+    Ingests an election-related claim or social signal, scrubs PII before storage (NDPA 2023),
     detects regional language (English, Pidgin, Hausa, Yoruba, Igbo),
-    assigns it to a semantic narrative cluster in pgvector,
+    assigns it to a semantic narrative cluster in pgvector when the semantic model is online,
     and cross-references against verified INEC facts via vector RAG.
     """
-    cleaned, lang = process_claim_text(payload.raw_text)
-    risk = compute_claim_risk_score(payload.raw_text, cleaned)
+    scrubbed_raw = scrub_pii(payload.raw_text)
+    cleaned, lang = process_claim_text(scrubbed_raw)
+    risk = compute_claim_risk_score(scrubbed_raw, cleaned)
     priority = compute_triage_priority(risk, payload.spread_score, payload.synthetic_media_attached)
-    embedding = generate_embedding(cleaned)
+    semantic_ok = semantic_model_available()
+    embedding = await generate_embedding_async(cleaned) if semantic_ok else None
     safe_author = pseudonymize_author(payload.author_anonymized_id)
 
     claim = Claim(
-        raw_text=payload.raw_text,
+        raw_text=scrubbed_raw,
         cleaned_text=cleaned,
         source_platform=payload.source_platform or "web_news",
         author_anonymized_id=safe_author,
@@ -84,8 +110,10 @@ async def ingest_claim(request: Request, payload: ClaimCreate, db: AsyncSession 
     cluster, is_new_cluster = await assign_claim_to_narrative(db, claim, embedding)
     await db.refresh(claim)
 
-    matched_facts = await search_relevant_facts(
-        db, cleaned, top_k=2, query_embedding=embedding
+    matched_facts = (
+        await search_relevant_facts(db, cleaned, top_k=2, query_embedding=embedding)
+        if semantic_ok
+        else []
     )
     explanation = await generate_explainability_brief(
         cleaned_text=cleaned,
@@ -126,12 +154,10 @@ async def ingest_claim(request: Request, payload: ClaimCreate, db: AsyncSession 
 async def screen_uploaded_media(request: Request, file: UploadFile = File(...)) -> Dict[str, Any]:
     """
     Track 1D & 1C Synthetic Media Screening + Provenance Assistant:
-    Validates uploaded election image/flyer metadata, generates a C2PA-style
-    manifest, and guides human verification steps.
+    Validates uploaded election image/flyer metadata with bounded streaming, generates a
+    C2PA-style manifest, and guides human verification steps.
     """
-    contents = await file.read()
-    if len(contents) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit.")
+    contents = await _read_bounded_upload(file, MAX_UPLOAD_BYTES, "Image exceeds 5 MB limit.")
     try:
         return await screen_media_artifact(
             image_bytes=contents,
@@ -146,6 +172,8 @@ async def screen_uploaded_media(request: Request, file: UploadFile = File(...)) 
 async def list_claims(
     status: Optional[ClaimStatus] = Query(None, description="Filter by claim status"),
     cluster_id: Optional[int] = Query(None, description="Filter by narrative cluster ID"),
+    language: Optional[ClaimLanguage] = Query(None, description="Filter by detected claim language"),
+    search: Optional[str] = Query(None, max_length=200, description="Search claim text"),
     sort_by: Literal["priority", "recent"] = Query("priority", description="Triage sort order"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -157,12 +185,18 @@ async def list_claims(
         if sort_by == "priority"
         else [Claim.created_at.desc()]
     )
-    query = select(Claim).order_by(*order_cols).offset(offset).limit(limit)
+    query = select(Claim)
     if status:
         query = query.where(Claim.status == status)
     if cluster_id is not None:
         query = query.where(Claim.cluster_id == cluster_id)
+    if language is not None:
+        query = query.where(Claim.language == language)
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.where(or_(Claim.raw_text.ilike(term), Claim.cleaned_text.ilike(term)))
 
+    query = query.order_by(*order_cols).offset(offset).limit(limit)
     result = await db.scalars(query)
     return result.all()
 
@@ -180,10 +214,14 @@ async def get_claim_detail(claim_id: int, db: AsyncSession = Depends(get_db)):
         if cluster:
             narrative_title = cluster.title
 
-    stored_embedding = list(claim.embedding) if claim.embedding is not None else None
-    matched_facts = await search_relevant_facts(
-        db, claim.cleaned_text, top_k=3, query_embedding=stored_embedding
-    )
+    if semantic_model_available():
+        stored_embedding = list(claim.embedding) if claim.embedding is not None else None
+        matched_facts = await search_relevant_facts(
+            db, claim.cleaned_text, top_k=3, query_embedding=stored_embedding
+        )
+    else:
+        matched_facts = []
+
     explanation = await generate_explainability_brief(
         cleaned_text=claim.cleaned_text,
         language=claim.language,

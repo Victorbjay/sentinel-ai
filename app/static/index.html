@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
-  <title>Sentinel-AI | Election Observer Platform</title>
+  <title>Sently AI | Election Observer Platform</title>
   <style>
     :root {
       --navy: #1e293b;
@@ -513,6 +513,46 @@
       border-color: rgba(14,165,233,0.3);
     }
 
+    .badge-inconclusive {
+      background: rgba(100,116,139,0.12);
+      color: var(--slate);
+      border-color: rgba(100,116,139,0.35);
+    }
+
+    .item-sub {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+
+    .metric-tile {
+      background: var(--white);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+    }
+
+    .metric-tile-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .metric-tile-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 0.15rem;
+    }
+
     /* Cards & Lists */
     .card-list {
       display: flex;
@@ -823,6 +863,7 @@
       padding-bottom: 0.65rem;
     }
     .tab-btn {
+      position: relative;
       padding: 0.6rem 1.15rem;
       border-radius: 8px;
       border: 1px solid transparent;
@@ -839,6 +880,12 @@
       background: var(--accent);
       color: var(--white);
       box-shadow: 0 2px 8px rgba(14,165,233,0.25);
+    }
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0.5rem -2px;
+      border-block-end: 3px solid var(--navy);
     }
     .tab-panel[hidden] { display: none; }
 
@@ -930,12 +977,13 @@
     <div class="header-inner">
       <div class="brand" style="display: flex; gap: 1rem; align-items: flex-start;">
         <svg aria-hidden="true" style="width: 50px; height: 50px; flex-shrink: 0;" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="75" cy="75" r="45" fill="none" stroke="currentColor" stroke-width="8"/>
-          <line x1="110" y1="110" x2="155" y2="155" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
-          <path d="M 55 75 L 70 90 L 95 60" stroke="#4ade80" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="76" cy="76" r="48" fill="none" stroke="#0ea5e9" stroke-width="4" opacity="0.45"/>
+          <circle cx="76" cy="76" r="42" fill="none" stroke="currentColor" stroke-width="8"/>
+          <line x1="108" y1="108" x2="155" y2="155" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+          <path d="M 55 76 L 70 91 L 98 59" stroke="#4ade80" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <div>
-          <h1 style="margin: 0;">Sentinel-AI</h1>
+          <h1 style="margin: 0;">Sently AI</h1>
           <div class="brand-subtext">Monitor election rumors. Verify with official facts. Empower observers.</div>
         </div>
       </div>
@@ -987,9 +1035,9 @@
     </section>
 
     <nav class="tab-bar" role="tablist" aria-label="Workspace views">
-      <button type="button" class="tab-btn" role="tab" id="tab-btn-queue" aria-selected="true" aria-controls="tab-queue">1. Triage Queue (Analyst)</button>
-      <button type="button" class="tab-btn" role="tab" id="tab-btn-submit" aria-selected="false" aria-controls="tab-submit">2. Check a Rumor / Media (Observer) <span id="my-checks-badge" class="badge badge-verified_true hidden" style="margin-left:0.35rem;"></span></button>
-      <button type="button" class="tab-btn" role="tab" id="tab-btn-facts" aria-selected="false" aria-controls="tab-facts">3. INEC Fact Base &amp; Provenance</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-queue" aria-selected="true" aria-controls="tab-queue" tabindex="0">1. Triage Queue (Analyst)</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-submit" aria-selected="false" aria-controls="tab-submit" tabindex="-1">2. Check a Rumor / Media (Observer) <span id="my-checks-badge" class="badge badge-verified_true hidden" style="margin-left:0.35rem;"></span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-facts" aria-selected="false" aria-controls="tab-facts" tabindex="-1">3. INEC Fact Base &amp; Provenance</button>
     </nav>
 
     <!-- TAB 1: ANALYST TRIAGE QUEUE -->
@@ -1018,9 +1066,11 @@
               <select id="status-filter" aria-label="Filter reports" style="width: auto;">
                 <option value="">All</option>
                 <option value="pending_human_review" selected>Needs review</option>
+                <option value="under_review">Being Checked</option>
                 <option value="debunked">False Rumor</option>
                 <option value="misleading">Misleading</option>
                 <option value="verified_true">Verified</option>
+                <option value="inconclusive">Not Sure Yet</option>
               </select>
             </div>
           </div>
@@ -1139,27 +1189,82 @@
         <section class="panel" aria-labelledby="provenance-heading">
           <div class="panel-header">
             <h3 id="provenance-heading">Verify an Official Statement</h3>
-            <span class="panel-badge">Tamper Check</span>
+            <span class="panel-badge">Track 1C Provenance</span>
           </div>
-          <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Check if an official INEC or observer statement is authentic and hasn't been secretly edited.</p>
-          <div class="sample-chips" style="margin: 0.25rem 0;">
-            <button type="button" class="chip" id="sample-prov-btn">Try with Sample Official Statement</button>
+          <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Verify text or file seals against tampering, or issue a signed verification seal as an accredited observer.</p>
+
+          <div class="mode-switch" role="group" aria-label="Provenance workflow" style="align-self: flex-start; flex-wrap: wrap;">
+            <button type="button" class="mode-btn active" id="prov-mode-text-btn">Verify Statement</button>
+            <button type="button" class="mode-btn" id="prov-mode-file-btn">Verify File &amp; Seal</button>
+            <button type="button" class="mode-btn" id="prov-mode-sign-btn">Sign Official Statement</button>
           </div>
-          <form id="provenance-form" aria-labelledby="provenance-heading">
-            <div class="form-group">
-              <label for="prov-text">Official statement text <span aria-hidden="true">*</span></label>
-              <textarea id="prov-text" name="text" rows="2" placeholder="Paste the official INEC or observer statement..." required minlength="1" maxlength="5000" data-error="prov-text-error"></textarea>
-              <div id="prov-text-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste the statement text to check.</div>
+
+          <div id="prov-text-pane">
+            <div class="sample-chips" style="margin: 0.25rem 0 0.75rem;">
+              <button type="button" class="chip" id="sample-prov-btn">Try with Sample Official Statement</button>
             </div>
-            <div class="form-group" style="margin-top: 0.75rem;">
-              <label for="prov-manifest">Official verification seal <span aria-hidden="true">*</span></label>
-              <span class="hint">The digital seal attached to the official post (try editing 1 word above after loading the sample to see tamper detection!).</span>
-              <textarea id="prov-manifest" name="manifest" rows="3" placeholder="Paste the verification seal attached to the statement..." required data-error="prov-manifest-error" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
-              <div id="prov-manifest-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste a valid verification seal.</div>
-            </div>
-            <button type="submit" class="btn btn-outline" id="prov-submit" style="width: 100%; margin-top: 0.75rem;">Check Authenticity</button>
-          </form>
-          <div id="provenance-result" aria-live="polite" style="margin-top: 1rem;"></div>
+            <form id="provenance-form" aria-labelledby="provenance-heading">
+              <div class="form-group">
+                <label for="prov-text">Official statement text <span aria-hidden="true">*</span></label>
+                <textarea id="prov-text" name="text" rows="2" placeholder="Paste the official INEC or observer statement..." required minlength="1" maxlength="5000" data-error="prov-text-error"></textarea>
+                <div id="prov-text-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste the statement text to check.</div>
+              </div>
+              <div class="form-group" style="margin-top: 0.75rem;">
+                <label for="prov-manifest">Official verification seal <span aria-hidden="true">*</span></label>
+                <span class="hint">The digital seal attached to the official post (try editing 1 word above after loading the sample to see tamper detection!).</span>
+                <textarea id="prov-manifest" name="manifest" rows="3" placeholder="Paste the verification seal attached to the statement..." required data-error="prov-manifest-error" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+                <div id="prov-manifest-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste a valid verification seal.</div>
+              </div>
+              <button type="submit" class="btn btn-outline" id="prov-submit" style="width: 100%; margin-top: 0.75rem;">Check Authenticity</button>
+            </form>
+            <div id="provenance-result" aria-live="polite" style="margin-top: 1rem;"></div>
+          </div>
+
+          <div id="prov-file-pane" hidden>
+            <form id="provenance-file-form" aria-label="Verify File and Seal">
+              <div class="form-group">
+                <label for="prov-file-input">Upload file or flyer to verify (max 5 MB) <span aria-hidden="true">*</span></label>
+                <span id="prov-file-hint" class="hint">Computes SHA-256 of the uploaded file and validates it against the attached JSON provenance seal.</span>
+                <input type="file" id="prov-file-input" name="file" required aria-describedby="prov-file-hint" data-error="prov-file-error" />
+                <div id="prov-file-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Select a file to verify.</div>
+              </div>
+              <div class="form-group" style="margin-top: 0.75rem;">
+                <label for="prov-file-manifest">JSON verification seal <span aria-hidden="true">*</span></label>
+                <textarea id="prov-file-manifest" name="manifest_json" rows="3" placeholder="Paste the JSON provenance manifest from media screening or official release..." required data-error="prov-file-manifest-error" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+                <div id="prov-file-manifest-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Paste a valid JSON provenance seal.</div>
+              </div>
+              <button type="submit" class="btn btn-outline" id="prov-file-submit" style="width: 100%; margin-top: 0.75rem;">Verify File &amp; Seal</button>
+            </form>
+            <div id="provenance-file-result" aria-live="polite" style="margin-top: 1rem;"></div>
+          </div>
+
+          <div id="prov-sign-pane" hidden>
+            <form id="provenance-sign-form" aria-label="Sign Official Statement">
+              <div class="form-group">
+                <label for="sign-text">Official statement to sign <span aria-hidden="true">*</span></label>
+                <span class="hint">Requires an accredited Observer Access Key. Generates a tamper-evident HMAC-SHA256 provenance seal.</span>
+                <textarea id="sign-text" name="text" rows="2" placeholder="Enter verified INEC or accredited observer advisory (5 to 5,000 characters)..." required minlength="5" maxlength="5000" data-error="sign-text-error"></textarea>
+                <div id="sign-text-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Enter at least 5 characters to sign.</div>
+              </div>
+              <div class="row-2" style="margin-top: 0.75rem;">
+                <div class="form-group">
+                  <label for="sign-publisher">Publisher / Desk <span aria-hidden="true">*</span></label>
+                  <input type="text" id="sign-publisher" name="publisher" required minlength="2" maxlength="120" value="INEC Voter Education Desk" placeholder="e.g., INEC Voter Education Desk" data-error="sign-publisher-error" />
+                  <div id="sign-publisher-error" class="error-msg"><span role="img" aria-label="Error">⚠️</span> Enter a publisher name (min 2 chars).</div>
+                </div>
+                <div class="form-group">
+                  <label for="sign-title">Advisory title (optional)</label>
+                  <input type="text" id="sign-title" name="title" maxlength="200" placeholder="e.g., Polling Hours Advisory" />
+                </div>
+              </div>
+              <div class="form-group" style="margin-top: 0.75rem;">
+                <label for="sign-source-url">Reference URL (optional)</label>
+                <input type="text" id="sign-source-url" name="source_url" maxlength="500" placeholder="https://inecnigeria.org/..." autocorrect="off" autocapitalize="none" spellcheck="false" />
+              </div>
+              <button type="submit" class="btn btn-primary" id="prov-sign-submit" style="width: 100%; margin-top: 0.75rem;">Sign Official Statement</button>
+            </form>
+            <div id="provenance-sign-result" aria-live="polite" style="margin-top: 1rem;"></div>
+          </div>
         </section>
       </div>
     </section>
@@ -1176,9 +1281,9 @@
   </dialog>
 
   <footer>
-    <div>Sentinel-AI · Election Observer Platform · Built for #AI4Elections Hackathon</div>
+    <div>Sently AI &middot; Election Observer Platform &middot; Built for #AI4Elections Hackathon</div>
     <div style="margin-top: 0.5rem; font-size: 0.85rem;">
-      By Victor Okpe, Jezreal Momoh, Joy Umofia · <a href="/docs" target="_blank" rel="noopener">API Docs</a> · Privacy-Safe (NDPA 2023)
+      Sently AI Labs &middot; Victor Okpe, Jezreal Momoh, Joy Umofia &middot; <a href="/docs" target="_blank" rel="noopener">API Docs</a> &middot; Privacy-Safe (NDPA 2023)
     </div>
   </footer>
 
@@ -1223,16 +1328,52 @@
       web_blog: 'News / Blog'
     };
 
+    const REVIEWER_KEY_STORAGE = 'sently_reviewer_key';
+    const LEGACY_REVIEWER_KEY_STORAGE = 'sentinel_reviewer_key';
+
+    function readReviewerKey() {
+      let key = sessionStorage.getItem(REVIEWER_KEY_STORAGE) || '';
+      if (!key) {
+        const legacy = sessionStorage.getItem(LEGACY_REVIEWER_KEY_STORAGE) || '';
+        if (legacy) {
+          key = legacy;
+          sessionStorage.setItem(REVIEWER_KEY_STORAGE, legacy);
+        }
+      }
+      return key;
+    }
+
+    function writeReviewerKey(key) {
+      if (key) sessionStorage.setItem(REVIEWER_KEY_STORAGE, key);
+    }
+
+    function clearReviewerKey() {
+      sessionStorage.removeItem(REVIEWER_KEY_STORAGE);
+      sessionStorage.removeItem(LEGACY_REVIEWER_KEY_STORAGE);
+    }
+
     function getReviewerKey() {
-      let key = sessionStorage.getItem('sentinel_reviewer_key') || '';
+      let key = readReviewerKey();
       if (!key) {
         key = window.prompt('Enter Observer Access Key to authorize this action:') || '';
         if (key.trim()) {
           key = key.trim();
-          sessionStorage.setItem('sentinel_reviewer_key', key);
+          writeReviewerKey(key);
         }
       }
       return key;
+    }
+
+    function formatPercent(val) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return 'N/A';
+      return `${Math.round(Number(val) * 100)}%`;
+    }
+
+    function formatTimestamp(isoStr) {
+      if (!isoStr) return 'Timestamp unavailable';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
     }
 
     function escapeHtml(str) {
@@ -1284,6 +1425,7 @@
       const params = new URLSearchParams({ limit: '50', sort_by: sortBy });
       if (statusFilter) params.set('status', statusFilter);
       if (selectedClusterId !== null) params.set('cluster_id', String(selectedClusterId));
+      if (selectedLangFilter) params.set('language', selectedLangFilter);
 
       try {
         const [stats, filteredClaims, narratives] = await Promise.all([
@@ -1300,17 +1442,10 @@
         cachedClaims = filteredClaims;
         renderClusterFilterBanner();
         renderNarratives(narratives);
-        applyLanguageFilterAndRender();
+        renderClaims(cachedClaims);
       } catch (err) {
         showGlobalMessage(`Could not load dashboard: ${escapeHtml(err.message)}`, true);
       }
-    }
-
-    function applyLanguageFilterAndRender() {
-      const list = selectedLangFilter
-        ? cachedClaims.filter(c => c.language === selectedLangFilter)
-        : cachedClaims;
-      renderClaims(list);
     }
 
     function renderClusterFilterBanner() {
@@ -1449,6 +1584,24 @@
               <div style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.3rem;">Why flagged</div>
               <p style="margin: 0; color: var(--text-primary);">${escapeHtml(exp.rationale || 'Awaiting review.')}</p>
             </div>
+            <div class="metrics-grid">
+              <div class="metric-tile">
+                <div class="metric-tile-label">AI Confidence</div>
+                <div class="metric-tile-value">${escapeHtml(formatPercent(exp.confidence_score))}</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-tile-label">Abstain Threshold</div>
+                <div class="metric-tile-value">${escapeHtml(formatPercent(exp.abstention_threshold))}${exp.should_abstain ? ' · Abstain' : ''}</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-tile-label">Risk Score</div>
+                <div class="metric-tile-value">${escapeHtml(formatPercent(claim.risk_score))}</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-tile-label">Spread Score</div>
+                <div class="metric-tile-value">${escapeHtml(claim.spread_score ?? 0)}</div>
+              </div>
+            </div>
           </div>
 
           <div>
@@ -1525,20 +1678,23 @@
             <div style="font-size: 0.95rem; font-weight: 700; color: var(--navy); margin-bottom: 1rem;">📜 Review History (${reviews.length})</div>
             ${reviews.map(r => `
               <div class="card" style="margin-bottom: 0.75rem;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap;">
                   <div>
                     <div style="font-weight: 700; color: var(--navy);">${escapeHtml(STATUS_LABELS[r.verdict] || r.verdict)}</div>
-                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">by ${escapeHtml(r.reviewer_name)}</div>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                      by <strong>${escapeHtml(r.reviewer_name)}</strong> (${escapeHtml(r.reviewer_role || 'Observer')})
+                    </div>
                   </div>
+                  <div class="item-sub">${escapeHtml(formatTimestamp(r.created_at))}</div>
                 </div>
-                <p class="card-text" style="margin-top: 0.75rem;">${escapeHtml(r.rationale)}</p>
+                <p class="card-text" style="margin-top: 0.75rem; margin-bottom: 0;">${escapeHtml(r.rationale)}</p>
               </div>
             `).join('')}
           </div>
           ` : ''}
         `;
 
-        const cachedKey = sessionStorage.getItem('sentinel_reviewer_key');
+        const cachedKey = readReviewerKey();
         const revKeyEl = document.getElementById('rev-key');
         if (cachedKey && revKeyEl) revKeyEl.value = cachedKey;
 
@@ -1598,7 +1754,7 @@
                   rationale: document.getElementById('rev-rationale').value,
                 }),
               });
-              if (enteredKey) sessionStorage.setItem('sentinel_reviewer_key', enteredKey);
+              if (enteredKey) writeReviewerKey(enteredKey);
               modal.close();
               await loadDashboard();
               await refreshMyChecks();
@@ -1751,6 +1907,7 @@
           }),
         });
         const topMatch = (data.matched_facts && data.matched_facts[0]) ? data.matched_facts[0] : null;
+        const exp = data.explanation || {};
         const langName = LANG_LABELS[data.language] || data.language;
         const isHighRisk = (data.risk_score || 0) >= 0.7;
         const statusHeadline = isHighRisk
@@ -1759,6 +1916,10 @@
         const clusterNote = data.is_new_cluster
           ? 'This is a new rumor topic being tracked.'
           : 'Other reports are already saying something similar (grouped together).';
+        const confidenceLabel = formatPercent(exp.confidence_score);
+        const abstainBadge = exp.should_abstain
+          ? '<span class="badge badge-high">⚠️ Abstention: Manual Check Required</span>'
+          : '<span class="badge badge-verified_true">Rule Grounded (HITL Required)</span>';
 
         resultBox.innerHTML = `
           <div class="alert-box">
@@ -1766,6 +1927,12 @@
             <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">
               <strong>Language detected:</strong> ${escapeHtml(langName)} &bull; ${clusterNote}
             </div>
+            <div style="margin-top: 0.55rem; display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+              ${abstainBadge}
+              <span class="badge badge-neutral">Confidence: ${escapeHtml(confidenceLabel)}</span>
+              ${exp.abstention_threshold !== undefined && exp.abstention_threshold !== null ? `<span class="badge badge-neutral">Threshold: ${escapeHtml(formatPercent(exp.abstention_threshold))}</span>` : ''}
+            </div>
+            ${exp.rationale ? `<p style="margin: 0.6rem 0 0; font-size: 0.9rem; color: var(--text-primary);">${escapeHtml(exp.rationale)}</p>` : ''}
             ${topMatch ? `
             <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(5,150,105,0.25); font-size: 0.92rem;">
               <strong>What Official INEC Rules Say (${escapeHtml(topMatch.topic)}):</strong>
@@ -1817,7 +1984,7 @@
         await loadDashboard();
       } catch (err) {
         if (String(err.message).includes('401') || String(err.message).includes('Invalid')) {
-          sessionStorage.removeItem('sentinel_reviewer_key');
+          clearReviewerKey();
         }
         showGlobalMessage(`Demo error: ${escapeHtml(err.message)}`, true);
       }
@@ -1842,20 +2009,59 @@
         await loadDashboard();
       } catch (err) {
         if (String(err.message).includes('401') || String(err.message).includes('Invalid')) {
-          sessionStorage.removeItem('sentinel_reviewer_key');
+          clearReviewerKey();
         }
         showGlobalMessage(`Reset failed: ${escapeHtml(err.message)}`, true);
       }
     });
 
-    // Tabs, Mode Switch, and Language Pills
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const targetId = btn.getAttribute('aria-controls');
-        document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
-        document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = (p.id !== targetId); });
+    // Auto-close Demo Controls menu on outside click or Escape
+    const demoMenu = document.getElementById('demo-menu');
+    if (demoMenu) {
+      document.addEventListener('click', (e) => {
+        if (demoMenu.open && !demoMenu.contains(e.target)) {
+          demoMenu.open = false;
+        }
       });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && demoMenu.open) {
+          demoMenu.open = false;
+          demoMenu.querySelector('summary')?.focus();
+        }
+      });
+    }
+
+    // Tabs (with roving tabindex and ArrowLeft/ArrowRight/Home/End navigation), Mode Switch, and Language Pills
+    const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+    function activateTab(btn, shouldFocus = false) {
+      const targetId = btn.getAttribute('aria-controls');
+      tabButtons.forEach(b => {
+        const isSelected = b === btn;
+        b.setAttribute('aria-selected', String(isSelected));
+        b.setAttribute('tabindex', isSelected ? '0' : '-1');
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = (p.id !== targetId); });
+      if (shouldFocus) btn.focus();
+    }
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => activateTab(btn, false));
     });
+    const tabBar = document.querySelector('.tab-bar');
+    if (tabBar && tabButtons.length) {
+      tabBar.addEventListener('keydown', (e) => {
+        const currentIdx = tabButtons.indexOf(document.activeElement);
+        if (currentIdx === -1) return;
+        let nextIdx = null;
+        if (e.key === 'ArrowRight') nextIdx = (currentIdx + 1) % tabButtons.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + tabButtons.length) % tabButtons.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabButtons.length - 1;
+        if (nextIdx !== null) {
+          e.preventDefault();
+          activateTab(tabButtons[nextIdx], true);
+        }
+      });
+    }
 
     const modeTextBtn = document.getElementById('mode-text-btn');
     const modeMediaBtn = document.getElementById('mode-media-btn');
@@ -1874,10 +2080,14 @@
 
     document.querySelectorAll('.lang-pill').forEach(pill => {
       pill.addEventListener('click', () => {
-        document.querySelectorAll('.lang-pill').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.lang-pill').forEach(p => {
+          p.classList.remove('active');
+          p.setAttribute('aria-pressed', 'false');
+        });
         pill.classList.add('active');
+        pill.setAttribute('aria-pressed', 'true');
         selectedLangFilter = pill.dataset.lang || '';
-        applyLanguageFilterAndRender();
+        loadDashboard();
       });
     });
 
@@ -1933,6 +2143,10 @@
         });
         const meta = data.metadata || {};
         const prov = data.provenance || {};
+        const cues = Array.isArray(data.automated_cues) ? data.automated_cues : [];
+        const aiMarkers = Array.isArray(meta.ai_markers) ? meta.ai_markers : [];
+        const exifSummary = Array.isArray(meta.exif_summary) ? meta.exif_summary : [];
+        const ela = meta.ela_summary || null;
         const manifestStr = prov.manifest_id ? JSON.stringify(prov, null, 2) : '';
         resultBox.innerHTML = `
           <div class="alert-box">
@@ -1941,6 +2155,47 @@
               <div><strong>File Details:</strong> ${escapeHtml(meta.format)}, ${escapeHtml(meta.dimensions || 'Standard resolution')}</div>
               <div style="margin-top: 0.4rem;"><strong>What to Check Next:</strong> ${escapeHtml(data.vision_summary)}</div>
             </div>
+            <div class="metrics-grid">
+              <div class="metric-tile">
+                <div class="metric-tile-label">SHA-256 Prefix</div>
+                <div class="metric-tile-value" style="font-family: monospace; font-size: 0.9rem;">${escapeHtml(meta.sha256_prefix || 'N/A')}</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-tile-label">Perceptual Hash</div>
+                <div class="metric-tile-value" style="font-family: monospace; font-size: 0.9rem;">${escapeHtml(meta.perceptual_hash || 'N/A')}</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-tile-label">GPS Metadata</div>
+                <div class="metric-tile-value" style="font-size: 0.88rem; color: ${meta.has_gps_metadata ? 'var(--caution)' : 'var(--verified)'};">
+                  ${meta.has_gps_metadata ? 'Present (strip before sharing)' : 'None detected'}
+                </div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-tile-label">AI / Software Markers</div>
+                <div class="metric-tile-value" style="font-size: 0.88rem;">${aiMarkers.length ? escapeHtml(aiMarkers.join(', ')) : 'None detected'}</div>
+              </div>
+            </div>
+            ${ela ? `
+            <div style="margin-top: 0.65rem; font-size: 0.85rem; color: var(--text-secondary);">
+              <strong>ELA Advisory:</strong> mean diff ${escapeHtml(ela.ela_mean_diff)} &bull; p95 diff ${escapeHtml(ela.ela_p95_diff)}
+            </div>
+            ` : ''}
+            ${cues.length ? `
+            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(5,150,105,0.25);">
+              <strong style="font-size: 0.9rem;">Automated Forensic Cues (Advisory Only):</strong>
+              <ul style="margin: 0.4rem 0 0; padding-left: 1.25rem; font-size: 0.88rem; color: var(--text-secondary);">
+                ${cues.map(cue => `<li>${escapeHtml(cue)}</li>`).join('')}
+              </ul>
+            </div>
+            ` : ''}
+            ${exifSummary.length ? `
+            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(5,150,105,0.25);">
+              <strong style="font-size: 0.9rem;">EXIF Summary:</strong>
+              <ul style="margin: 0.4rem 0 0; padding-left: 1.25rem; font-size: 0.85rem; color: var(--text-secondary);">
+                ${exifSummary.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+              </ul>
+            </div>
+            ` : ''}
             ${data.verification_checklist && data.verification_checklist.length ? `
             <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(5,150,105,0.3);">
               <strong style="font-size: 0.9rem;">Step-by-Step Verification Checklist:</strong>
@@ -1972,6 +2227,24 @@
       }
     });
 
+    // Tab 3 Provenance Mode Switch (Verify Text / Verify File & Seal / Sign Official Statement)
+    const provModes = [
+      { btn: document.getElementById('prov-mode-text-btn'), pane: document.getElementById('prov-text-pane') },
+      { btn: document.getElementById('prov-mode-file-btn'), pane: document.getElementById('prov-file-pane') },
+      { btn: document.getElementById('prov-mode-sign-btn'), pane: document.getElementById('prov-sign-pane') },
+    ];
+    function setProvMode(activeBtn) {
+      provModes.forEach(({ btn, pane }) => {
+        if (!btn || !pane) return;
+        const isActive = btn === activeBtn;
+        btn.classList.toggle('active', isActive);
+        pane.hidden = !isActive;
+      });
+    }
+    provModes.forEach(({ btn }) => {
+      if (btn) btn.addEventListener('click', () => setProvMode(btn));
+    });
+
     document.getElementById('sample-prov-btn')?.addEventListener('click', async () => {
       const sampleText = 'INEC Official Notice: Voters already in the queue at 2:30 PM will be allowed to cast their ballots.';
       document.getElementById('prov-text').value = sampleText;
@@ -1989,6 +2262,9 @@
         });
         document.getElementById('prov-manifest').value = JSON.stringify(res.manifest, null, 2);
       } catch (err) {
+        if (String(err.message).includes('401') || String(err.message).includes('Invalid')) {
+          clearReviewerKey();
+        }
         document.getElementById('provenance-result').innerHTML = `<div class="error-box">Could not generate sample seal: ${escapeHtml(err.message)}</div>`;
       }
     });
@@ -2036,12 +2312,125 @@
       }
     });
 
-    // My Recent Checks (localStorage auto-tracking for submitters)
-    const MY_CHECKS_KEY = 'sentinel_my_checks';
+    document.getElementById('provenance-file-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById('prov-file-input');
+      const manifestInput = document.getElementById('prov-file-manifest');
+      const btn = document.getElementById('prov-file-submit');
+      const resultBox = document.getElementById('provenance-file-result');
+      if (!fileInput.files || !fileInput.files[0]) return;
+      try {
+        JSON.parse(manifestInput.value);
+      } catch {
+        resultBox.innerHTML = '<div class="error-box">Manifest JSON is invalid. Paste a valid JSON provenance seal object.</div>';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ Verifying File...';
+      try {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('manifest_json', manifestInput.value);
+        const res = await fetchJson(`${API}/provenance/verify-file`, {
+          method: 'POST',
+          body: formData,
+        });
+        const boxClass = res.verified ? 'alert-box' : 'error-box';
+        const badge = res.verified ? '✅ File Seal Verified' : `⚠️ ${escapeHtml(res.status || 'File Verification Failed')}`;
+        resultBox.innerHTML = `
+          <div class="${boxClass}">
+            <strong>${badge}</strong><br/>
+            <div style="margin-top: 0.4rem; font-size: 0.9rem;">${escapeHtml(res.reason || '')}</div>
+            ${res.computed_sha256 ? `<div style="margin-top: 0.3rem; font-size: 0.82rem;"><strong>Computed SHA-256:</strong> <code>${escapeHtml(res.computed_sha256)}</code></div>` : ''}
+            ${res.publisher ? `<div style="margin-top: 0.25rem; font-size: 0.85rem;"><strong>Publisher:</strong> ${escapeHtml(res.publisher)}</div>` : ''}
+            <details class="tech-drawer">
+              <summary>View Technical Verification</summary>
+              <pre>${escapeHtml(JSON.stringify(res, null, 2))}</pre>
+            </details>
+          </div>
+        `;
+      } catch (err) {
+        resultBox.innerHTML = `<div class="error-box">File verification error: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify File & Seal';
+      }
+    });
+
+    document.getElementById('provenance-sign-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('prov-sign-submit');
+      const resultBox = document.getElementById('provenance-sign-result');
+      const key = getReviewerKey();
+      if (!key) return;
+      btn.disabled = true;
+      btn.textContent = '⏳ Signing...';
+      try {
+        const statementText = document.getElementById('sign-text').value;
+        const payload = {
+          text: statementText,
+          publisher: document.getElementById('sign-publisher').value.trim(),
+        };
+        const titleVal = document.getElementById('sign-title').value.trim();
+        const urlVal = document.getElementById('sign-source-url').value.trim();
+        if (titleVal) payload.title = titleVal;
+        if (urlVal) payload.source_url = urlVal;
+
+        const res = await fetchJson(`${API}/provenance/sign`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Reviewer-Key': key },
+          body: JSON.stringify(payload),
+        });
+        const manifestStr = JSON.stringify(res.manifest, null, 2);
+        resultBox.innerHTML = `
+          <div class="alert-box">
+            <strong>✅ Official Statement Signed (${escapeHtml(res.manifest?.manifest_id || 'Issued')})</strong>
+            <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-outline btn-sm copy-signed-seal-btn" data-copy="${escapeHtml(manifestStr)}">Copy Seal JSON</button>
+              <button type="button" class="btn btn-outline btn-sm load-into-verifier-btn">Load into Verifier</button>
+            </div>
+            <details class="tech-drawer" open>
+              <summary>Signed Provenance Manifest</summary>
+              <pre>${escapeHtml(manifestStr)}</pre>
+            </details>
+          </div>
+        `;
+        const copyBtn = resultBox.querySelector('.copy-signed-seal-btn');
+        if (copyBtn) copyBtn.addEventListener('click', () => copyReply(copyBtn, copyBtn.dataset.copy));
+        const loadBtn = resultBox.querySelector('.load-into-verifier-btn');
+        if (loadBtn) {
+          loadBtn.addEventListener('click', () => {
+            document.getElementById('prov-text').value = statementText;
+            document.getElementById('prov-manifest').value = manifestStr;
+            setProvMode(document.getElementById('prov-mode-text-btn'));
+          });
+        }
+      } catch (err) {
+        if (String(err.message).includes('401') || String(err.message).includes('Invalid')) {
+          clearReviewerKey();
+        }
+        resultBox.innerHTML = `<div class="error-box">Signing failed: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign Official Statement';
+      }
+    });
+
+    // My Recent Checks (localStorage auto-tracking for submitters, with legacy key fallback)
+    const MY_CHECKS_KEY = 'sently_my_checks';
+    const LEGACY_MY_CHECKS_KEY = 'sentinel_my_checks';
 
     function getMyChecks() {
       try {
-        return JSON.parse(localStorage.getItem(MY_CHECKS_KEY) || '[]');
+        let raw = localStorage.getItem(MY_CHECKS_KEY);
+        if (!raw) {
+          const legacy = localStorage.getItem(LEGACY_MY_CHECKS_KEY);
+          if (legacy) {
+            raw = legacy;
+            localStorage.setItem(MY_CHECKS_KEY, legacy);
+          }
+        }
+        return JSON.parse(raw || '[]');
       } catch {
         return [];
       }
@@ -2123,6 +2512,7 @@
 
     document.getElementById('clear-my-checks-btn').addEventListener('click', () => {
       localStorage.removeItem(MY_CHECKS_KEY);
+      localStorage.removeItem(LEGACY_MY_CHECKS_KEY);
       refreshMyChecks();
     });
 

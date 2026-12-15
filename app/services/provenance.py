@@ -5,8 +5,10 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Union
 from app.core.config import settings
 
-MANIFEST_VERSION = "sentinel-c2pa-lite/1.0"
-CLAIM_GENERATOR = "Sentinel-AI Provenance Engine (Track 1C)"
+MANIFEST_VERSION = "sently-c2pa-lite/1.0"
+CLAIM_GENERATOR = "Sently AI Provenance Engine (Track 1C)"
+
+_PROVENANCE_LABELS = {"sently.electoral_provenance", "sentinel.electoral_provenance"}
 
 
 def compute_sha256(content: Union[bytes, str]) -> str:
@@ -40,7 +42,7 @@ def create_provenance_manifest(
     """
     content_hash = compute_sha256(content)
     issued_at = datetime.now(timezone.utc).isoformat()
-    manifest_id = f"urn:sentinel:c2pa:{content_hash[:16]}"
+    manifest_id = f"urn:sently:c2pa:{content_hash[:16]}"
 
     assertions: List[Dict[str, Any]] = [
         {
@@ -48,7 +50,7 @@ def create_provenance_manifest(
             "data": {"action": "c2pa.published", "when": issued_at},
         },
         {
-            "label": "sentinel.electoral_provenance",
+            "label": "sently.electoral_provenance",
             "data": {
                 "publisher": publisher.strip(),
                 "asset_type": asset_type,
@@ -88,8 +90,17 @@ def verify_provenance_manifest(
 ) -> Dict[str, Any]:
     """
     Verifies a content-provenance manifest against supplied text or media bytes.
-    Distinguishes content tampering, invalid signatures, and valid manifests.
+    Distinguishes malformed manifests, content tampering, invalid signatures, and valid manifests.
+    Accepts both sently.* and legacy sentinel.* assertion labels.
     """
+    if not isinstance(manifest, dict):
+        return {
+            "verified": False,
+            "status": "malformed_manifest",
+            "reason": "Manifest must be a JSON object.",
+            "computed_sha256": compute_sha256(content),
+        }
+
     required_fields = (
         "manifest_version",
         "manifest_id",
@@ -106,6 +117,25 @@ def verify_provenance_manifest(
             "status": "malformed_manifest",
             "reason": f"Manifest missing required fields: {', '.join(missing)}",
             "computed_sha256": compute_sha256(content),
+        }
+
+    if not isinstance(manifest.get("assertions"), list):
+        return {
+            "verified": False,
+            "status": "malformed_manifest",
+            "reason": "Manifest assertions field must be a list.",
+            "computed_sha256": compute_sha256(content),
+            "manifest_id": manifest.get("manifest_id"),
+        }
+
+    sig_alg = manifest.get("signature_alg")
+    if sig_alg is not None and sig_alg != "HMAC-SHA256":
+        return {
+            "verified": False,
+            "status": "malformed_manifest",
+            "reason": f"Unsupported signature algorithm: {sig_alg}",
+            "computed_sha256": compute_sha256(content),
+            "manifest_id": manifest.get("manifest_id"),
         }
 
     computed_hash = compute_sha256(content)
@@ -147,7 +177,7 @@ def verify_provenance_manifest(
 
     publisher = None
     for assertion in manifest.get("assertions", []):
-        if isinstance(assertion, dict) and assertion.get("label") == "sentinel.electoral_provenance":
+        if isinstance(assertion, dict) and assertion.get("label") in _PROVENANCE_LABELS:
             publisher = (assertion.get("data") or {}).get("publisher")
             break
 

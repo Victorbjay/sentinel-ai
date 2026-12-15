@@ -29,6 +29,7 @@ async def submit_human_review(
     if not claim:
         raise HTTPException(status_code=404, detail="Claim not found")
 
+    prev_status = claim.status
     claim.status = payload.verdict
 
     # Enforce verified RBAC identity when using named tokens; retain form display role for legacy shared key
@@ -39,13 +40,21 @@ async def submit_human_review(
         else payload.reviewer_role
     )
 
+    prev_val = prev_status.value if hasattr(prev_status, "value") else str(prev_status)
+    new_val = payload.verdict.value if hasattr(payload.verdict, "value") else str(payload.verdict)
+    raw_action = (payload.action_taken or "reviewed_and_adjudicated").strip() or "reviewed_and_adjudicated"
+    if "->" not in raw_action:
+        recorded_action = f"{prev_val}->{new_val}:{raw_action}"[:128]
+    else:
+        recorded_action = raw_action[:128]
+
     audit = HumanReviewAudit(
         claim_id=payload.claim_id,
         reviewer_name=effective_name,
         reviewer_role=effective_role,
-        verdict=payload.verdict.value if hasattr(payload.verdict, "value") else str(payload.verdict),
+        verdict=new_val,
         rationale=payload.rationale,
-        action_taken=payload.action_taken,
+        action_taken=recorded_action,
     )
     db.add(audit)
     await db.flush()

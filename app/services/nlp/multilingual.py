@@ -58,7 +58,43 @@ OBFUSCATED_ACRONYMS = {
     r"\bi[\W_]*n[\W_]*e[\W_]*c\b": "INEC",
 }
 
-_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff]")
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u00ad]")
+
+# Cyrillic & Greek confusable homoglyphs mapped to ASCII Latin equivalents
+_CONFUSABLE_MAP = str.maketrans({
+    "\u0430": "a", "\u0410": "A",  # Cyrillic а / А
+    "\u0432": "b", "\u0412": "B",  # Cyrillic в / В
+    "\u0435": "e", "\u0415": "E",  # Cyrillic е / Е
+    "\u0451": "e", "\u0401": "E",  # Cyrillic ё / Ё
+    "\u0456": "i", "\u0406": "I",  # Cyrillic і / І
+    "\u0457": "i", "\u0407": "I",  # Cyrillic ї / Ї
+    "\u0458": "j", "\u0408": "J",  # Cyrillic ј / Ј
+    "\u043a": "k", "\u041a": "K",  # Cyrillic к / К
+    "\u043c": "m", "\u041c": "M",  # Cyrillic м / М
+    "\u043d": "h", "\u041d": "H",  # Cyrillic н / Н
+    "\u043e": "o", "\u041e": "O",  # Cyrillic о / О
+    "\u0440": "p", "\u0420": "P",  # Cyrillic р / Р
+    "\u0441": "c", "\u0421": "C",  # Cyrillic с / С
+    "\u0442": "t", "\u0422": "T",  # Cyrillic т / Т
+    "\u0443": "y", "\u0423": "Y",  # Cyrillic у / У
+    "\u0445": "x", "\u0425": "X",  # Cyrillic х / Х
+    "\u0455": "s", "\u0405": "S",  # Cyrillic ѕ / Ѕ
+    "\u03b1": "a", "\u0391": "A",  # Greek α / Α
+    "\u03b5": "e", "\u0395": "E",  # Greek ε / Ε
+    "\u03bf": "o", "\u039f": "O",  # Greek ο / Ο
+    "\u03c1": "p", "\u03a1": "P",  # Greek ρ / Ρ
+    "\u03b9": "i", "\u0399": "I",  # Greek ι / Ι
+    "\u03ba": "k", "\u039a": "K",  # Greek κ / Κ
+    "\u03c7": "x", "\u03a7": "X",  # Greek χ / Χ
+    "\u03c4": "t", "\u03a4": "T",  # Greek τ / Τ
+})
+
+_URL_RE = re.compile(r"https?://\S+|www\.\S+", flags=re.IGNORECASE)
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_HANDLE_RE = re.compile(r"@[A-Za-z0-9_]+")
+_NG_PHONE_RE = re.compile(r"(?<!\w)(?:\+?234(?:[\s-]*0)?|0)[\s-]?[789][01]\d(?:[\s-]?\d){7}\b")
+_INTL_PHONE_RE = re.compile(r"(?<!\w)\+\d{1,3}[\s-]?(?:\(?\d{1,4}\)?[\s-]?){2,4}\d{2,5}\b")
+_NIN_ID_RE = re.compile(r"\b\d{11}\b")
 
 
 def _strip_diacritics(text: str) -> str:
@@ -68,9 +104,10 @@ def _strip_diacritics(text: str) -> str:
 
 
 def _deobfuscate_text(text: str) -> str:
-    """Removes zero-width characters, normalizes NFKC forms, and unwraps punctuated acronyms."""
+    """Removes zero-width characters, normalizes NFKC + Cyrillic/Greek homoglyphs, and unwraps punctuated acronyms."""
     cleaned = _ZERO_WIDTH_RE.sub("", text)
     cleaned = unicodedata.normalize("NFKC", cleaned)
+    cleaned = cleaned.translate(_CONFUSABLE_MAP)
     for pat, canonical in OBFUSCATED_ACRONYMS.items():
         cleaned = re.sub(pat, canonical, cleaned, flags=re.IGNORECASE)
     return cleaned
@@ -78,18 +115,42 @@ def _deobfuscate_text(text: str) -> str:
 
 def pseudonymize_author(author_id: Optional[str]) -> Optional[str]:
     """
-    NDPA 2023 compliance: if a user or feed supplies an email, phone, or handle
-    as author_anonymized_id, hash it into a non-reversible pseudonymous tag.
+    NDPA 2023 compliance: if a user or feed supplies an email, phone, handle, or
+    numeric ID as author_anonymized_id, hash it into a non-reversible pseudonymous tag.
     """
     if not author_id:
         return None
-    cleaned = author_id.strip()
+    cleaned = _ZERO_WIDTH_RE.sub("", author_id).strip()
     if not cleaned:
         return None
-    if "@" in cleaned or re.search(r"\d{7,}", cleaned):
+    digits_only = re.sub(r"[^\d]", "", cleaned)
+    if "@" in cleaned or cleaned.startswith("@") or len(digits_only) >= 7:
         digest = hashlib.blake2b(cleaned.encode("utf-8"), digest_size=6).hexdigest()
         return f"anon_{digest}"
     return cleaned[:64]
+
+
+def scrub_pii(text: str) -> str:
+    """
+    NDPA 2023 pre-storage scrubber: strips zero-width evasion characters first,
+    then redacts URLs, emails, @handles, Nigerian/international phone numbers,
+    and 11-digit NINs/IDs before database persistence.
+    """
+    if not text:
+        return ""
+
+    cleaned = _ZERO_WIDTH_RE.sub("", text)
+    cleaned = _URL_RE.sub("[URL_REDACTED]", cleaned)
+    cleaned = _EMAIL_RE.sub("[EMAIL_REDACTED]", cleaned)
+    cleaned = _HANDLE_RE.sub("@user_anonymized", cleaned)
+    cleaned = _NG_PHONE_RE.sub("[PHONE_REDACTED]", cleaned)
+    cleaned = _INTL_PHONE_RE.sub(
+        lambda m: "[PHONE_REDACTED]" if sum(ch.isdigit() for ch in m.group(0)) >= 8 else m.group(0),
+        cleaned,
+    )
+    cleaned = _NIN_ID_RE.sub("[ID_REDACTED]", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned or "[REDACTED]"
 
 
 def clean_and_normalize_text(text: str) -> str:
@@ -97,12 +158,7 @@ def clean_and_normalize_text(text: str) -> str:
     if not text:
         return ""
 
-    # Strip URLs, emails, handles, phone numbers, and 11-digit IDs/NINs for privacy
-    cleaned = re.sub(r"https?://\S+|www\.\S+", "", text)
-    cleaned = re.sub(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "[EMAIL_REDACTED]", cleaned)
-    cleaned = re.sub(r"@[A-Za-z0-9_]+", "@user_anonymized", cleaned)
-    cleaned = re.sub(r"\b(?:\+?234|0)[789][01]\d{8}\b", "[PHONE_REDACTED]", cleaned)
-    cleaned = re.sub(r"\b\d{11}\b", "[ID_REDACTED]", cleaned)
+    cleaned = scrub_pii(text)
 
     # Normalize obfuscated tokens before acronym expansion
     cleaned = _deobfuscate_text(cleaned)
@@ -166,11 +222,12 @@ def compute_claim_risk_score(raw_text: str, cleaned_text: str) -> float:
     critical_patterns = [
         # English & Pidgin
         r"\bbvas\b.{0,25}\b(spoil|fail|bypass|hack|not working|rig|baje|adighikwa|lalace)\b",
-        r"\b(cancel|cancelled|postpone|moved to next week|suspend)\b.{0,30}\b(election|voting|poll|collation|app)\b",
+        r"\b(cancel|cancelled|canceled|postpone|postponed|moved to next week|suspend|suspended|shifted)\b.{0,35}\b(election|voting|poll|polls|collation|app|ballot|voter register)\b",
+        r"\b(election|voting|poll|polls|collation|ballot|voting app|voter register)\b.{0,35}\b(moved to next week|postponed?|cancelled?|canceled|suspended?|shifted)\b",
         r"\b(fake|doctored|leaked)\b.{0,20}\b(result|ec8a|irev)\b",
         r"\b(declare|declared|won)\b.{0,25}\b(winner|presiden|governor)\b",
         r"\b(thug|snatch|scatter|violence|shoot)\b.{0,25}\b(ballot|polling|box|pu)\b",
-        r"\b(whole process is rigged|entire election is compromised)\b",
+        r"\b(whole process|entire election|election|voting|poll|bvas|irev)\b.{0,25}\b(rigged|compromised|manipulated)\b",
         r"\b(cash reward)\b.{0,25}\b(ballot|photo)\b",
         r"\bgo home\b|\bgo house\b|\bstay at home\b|\bno voting\b|\bila n'ulo\b|\blo si ile\b",
         # Hausa: premature winner, closing PU on queue, snatching, postponement, vote buying, BVAS failure

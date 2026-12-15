@@ -1,10 +1,10 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List
+from typing import List, Optional
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "Sentinel-AI"
-    VERSION: str = "0.1.0"
+    PROJECT_NAME: str = "Sently AI"
+    VERSION: str = "0.3.0"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     # Vector & Embeddings — multilingual model for Nigerian languages (ha, yo, ig, pcm, en)
     EMBEDDING_MODEL_NAME: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     EMBEDDING_DIMENSION: int = 384
+    EMBEDDING_THREADS: Optional[int] = None
 
     # Optional AI Keys (Azure OpenAI takes priority over Gemini when configured)
     AZURE_OPENAI_ENDPOINT: str = ""

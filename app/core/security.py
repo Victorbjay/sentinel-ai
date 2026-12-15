@@ -1,8 +1,27 @@
 import json
+import logging
 import secrets
 from typing import Any, Dict, Optional
 from fastapi import Header, HTTPException, status
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+_DEFAULT_DEV_SECRET_KEY = "sentinel_super_secret_dev_key_2026_elections"
+
+
+def is_signing_key_configured() -> bool:
+    """Returns True when a non-default SECRET_KEY is configured."""
+    key = (settings.SECRET_KEY or "").strip()
+    return bool(key) and key != _DEFAULT_DEV_SECRET_KEY
+
+
+def warn_if_insecure_production_config() -> None:
+    """Logs a non-secret startup warning when production runs with default dev signing key."""
+    if (settings.ENVIRONMENT or "").strip().lower() == "production" and not is_signing_key_configured():
+        logger.warning(
+            "Production environment is using the default SECRET_KEY; set a strong SECRET_KEY for Track 1C provenance signing."
+        )
 
 
 def _parse_reviewer_tokens(raw_tokens: str) -> Dict[str, Dict[str, str]]:
@@ -55,8 +74,13 @@ def authenticate_reviewer_token(x_reviewer_key: Optional[str]) -> Dict[str, Any]
                     "auth_mode": "token_rbac",
                 }
 
-    expected = settings.REVIEWER_API_KEY
+    expected = (settings.REVIEWER_API_KEY or "").strip()
     if not expected and not token_map:
+        if (settings.ENVIRONMENT or "").strip().lower() == "production":
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Reviewer authentication is not configured in production.",
+            )
         return {"role": "open_dev", "name": None, "auth_mode": "open_dev"}
 
     if presented and expected and secrets.compare_digest(presented, expected):

@@ -251,19 +251,19 @@ def evaluate():
 
     abstention_rate = unverifiable_abstained / max(unverifiable_total, 1)
 
-    report = f"""# Evaluation Report: Sentinel-AI (#AI4Elections Track 1)
+    report = f"""# Evaluation Report: Sently AI (#AI4Elections Track 1)
 
-1. **Objective and success criteria:** Evaluate Sentinel-AI on Track 1A (Claim Triage), Track 1B (Multilingual Semantic Clustering & Matching), Track 1C (Content Provenance), and Track 1D (Media Screening) across all 5 Nigerian languages (`en`, `pcm`, `ha`, `yo`, `ig`), measuring per-language Precision/Recall/F1, TF-IDF baseline comparison, abstention on `unverifiable` claims, cluster compression, and adversarial robustness.
+1. **Objective and success criteria:** Evaluate Sently AI on Track 1A (Claim Triage), Track 1B (Multilingual Semantic Clustering & Matching), Track 1C (Content Provenance), and Track 1D (Media Screening) across all 5 Nigerian languages (`en`, `pcm`, `ha`, `yo`, `ig`), measuring per-language Precision/Recall/F1, TF-IDF baseline comparison, abstention on `unverifiable` claims, cluster compression, and adversarial robustness.
 2. **Test data:**
    - **Official synthetic dataset:** `data/official/misinformation_claims_synthetic.jsonl` (**n = {len(official_records)}** claims across `en` and `pcm` labels, 52 `unverifiable`).
    - **Team regional Nigerian-language development/verification set:** `data/test/multilingual_test_claims.jsonl` (**n = {len(custom_records)}** synthetic claims across `ha`, `yo`, `ig`, 3 `unverifiable`) curated to verify regional lexical/pattern rules.
    - Zero live or personal voter data used.
 3. **Baselines & Models:**
    - **Baseline:** 5-fold stratified CV `TfidfVectorizer(ngram_range=(1,2))` + `LogisticRegression` (matching `notebooks/01_track1_claim_classifier.ipynb`). *Note: as the starter notebook warns, synthetic templates are easy for TF-IDF to memorize on `en`/`pcm`, whereas TF-IDF degrades on unseen/low-resource `ha`/`yo`/`ig` slices.*
-   - **Sentinel-AI:** Normalized multilingual NLP + `{settings.EMBEDDING_MODEL_NAME}` ({'ONNX active' if fastembed_loaded else 'hash fallback'}) + `pgvector` clustering & RAG.
+   - **Sently AI:** Normalized multilingual NLP + `{settings.EMBEDDING_MODEL_NAME}` ({'ONNX active' if fastembed_loaded else 'hash fallback'}) + `pgvector` clustering & RAG.
 4. **Results (Triage Risk Flagging, threshold >= 0.50 vs. TF-IDF 5-fold Baseline):**
 
-| Slice | n | Precision | Recall | Sentinel-AI F1 | TF-IDF Baseline F1 |
+| Slice | n | Precision | Recall | Sently AI F1 | TF-IDF Baseline F1 |
 |---|---:|---:|---:|---:|---:|
 {chr(10).join(rows)}
 

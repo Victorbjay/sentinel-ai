@@ -1,14 +1,14 @@
-# Sentinel-AI — Hackathon Submission
+# Sently AI — Hackathon Submission
 
-**Team:** Sentinel AI Labs  
-**Track:** Track 1 — AI and Trustworthy Electoral Information  
-**Project:** Real-Time Electoral Misinformation & Narrative Monitoring Engine  
+**Team:** Sently AI Labs  
+**Track:** Track 1 — AI and Trustworthy Electoral Information (1A Claim Triage, 1B Multilingual Clustering & RAG, 1C Content Provenance, 1D Synthetic Media Screening)  
+**Project:** Real-Time Electoral Misinformation, Provenance & Narrative Monitoring Engine
 
 ---
 
-## 🚀 Executive Summary
+## Executive Summary
 
-Sentinel-AI is a **complete, production-ready platform** for accredited election observers to detect election misinformation in real-time, cluster narratives, verify claims against official INEC rules, and make confident, auditable decisions.
+Sently AI is a **complete, production-deployed platform** (running on Azure Container Apps `sentinel-ai-app` at `0.5 CPU / 1 Gi` with Neon PostgreSQL 16 + `pgvector`) for accredited election observers to triage election misinformation in real time, cluster narratives across 5 Nigerian languages, cross-reference claims against official INEC rules, sign/verify Track 1C content provenance seals, screen Track 1D media artifacts, and record auditable human-in-the-loop verdicts.
 
 ### What You Can Do Right Now
 
@@ -16,268 +16,112 @@ Sentinel-AI is a **complete, production-ready platform** for accredited election
 docker compose up -d --build
 ```
 
-Then visit **http://localhost:8000** and click **"Test Platform"** to load sample election rumors.
+Then visit **http://localhost:8000**, open **Demo Controls ▾**, and click **"Test Platform (Sample Rumors)"** to load sample election rumors.
 
 **Time to see it working: 2 minutes**
 
 ---
 
-## ✨ Why We Win
+## Why Sently AI Stands Out
 
-### 1. **Multilingual from Day 1**
-- English, Pidgin, Hausa, Yoruba, Igbo
-- Not an afterthought; built into the core pipeline
-- Auto-detects language on ingestion
-- Generates ready-to-share replies in all 5 languages
+### 1. **Multilingual from Day 1 (5 Nigerian Languages)**
+- English (`en`), Nigerian Pidgin (`pcm`), Hausa (`ha`), Yoruba (`yo`), and Igbo (`ig`)
+- Diacritic-stripped lexical detection, Cyrillic homoglyph defense, and bidirectional threat patterns
+- **1.000 Combined F1** across all 5 languages on the evaluation benchmark (`0.800–0.875` TF-IDF baseline on `ha`/`yo`/`ig`)
+- Generates ready-to-share replies in all 5 languages, including on abstained/unverified claims
 
-### 2. **Vector Semantics, Not Keywords**
-- Clusters "BVAS spoil" = "BVAS broken" = "BVAS don fail"
-- Catches narrative variants that keyword systems miss
-- pgvector cosine similarity at 0.52 threshold
-- 384-dimensional FastEmbed ONNX model (runs locally, no API calls)
+### 2. **Vector Semantics, Not Fragile Keywords**
+- Clusters `"BVAS spoil"` = `"BVAS broken"` = `"BVAS don fail"` (`300` claims -> `4` clusters, **98.7% compression**)
+- `pgvector` cosine similarity at `0.52` threshold with row-locked updates (`with_for_update()`)
+- 384-dimensional thread-safe FastEmbed ONNX (`paraphrase-multilingual-MiniLM-L12-v2`) running locally with zero external API latency
+- Clean semantic-offline abstention (`confidence_score = 0.0`, `should_abstain = True`, `matched_facts = []`) if the model is unavailable
 
-### 3. **Official INEC Integration**
-- Every claim cross-referenced against:
-  - Electoral Act 2022 (complete text)
-  - INEC Regulations & Guidelines
-  - Multilingual voter FAQs
-- Shows % match confidence for each related rule
-- Provides authoritative source citation
+### 3. **Official INEC Integration & Grounded RAG**
+- Cross-references every claim (`min_similarity = 0.25`, plus stopword-safe keyword fallback) against:
+  - Electoral Act 2022 & INEC Regulations (20 rules)
+  - Multilingual voter FAQs (20 entries indexed across `en`, `pcm`, `ha`, `yo`, `ig`)
+- Shows match confidence and authoritative source citations; optional Azure OpenAI (`gpt-4o-mini`) or Gemini 2.0 Flash enhancement (never called during abstention)
 
-### 4. **Human-Centric Design**
-- **No autonomous declarations** — system never declares winners or fraud
-- Observers make all final decisions
-- Complete audit trail with timestamps and rationale
-- Decision history visible for transparency
-- Observer access control (X-Reviewer-Key)
+### 4. **Track 1C Content Provenance & Track 1D Media Screening**
+- **Track 1C:** Issues and verifies `sently-c2pa-lite/1.0` SHA-256 + HMAC-SHA256 manifests for text advisories and binary files (with backward-compatible verification of legacy `sentinel.*` seals)
+- **Track 1D:** Bounded `5 MB` streaming reads, `25M`-pixel decompression-bomb cap, canonical MIME derivation, 64-bit `dhash` perceptual hash, PNG/XMP/C2PA AI-generator marker inspection, downsampled `1024x1024` advisory ELA summary, EXIF `GPSInfo` privacy warning, and optional Vision OCR
 
-### 5. **Privacy & Compliance**
-- NDPA 2023 compliant from the ground up
-- Scrubs URLs, emails, phone numbers, NIDs before storage
-- Hashes reporter tags (blake2b)
-- Never accesses INEC BVAS/IReV/voter register
-- Only processes public social signals
+### 5. **Human-Centric Design & NDPA 2023 Compliance**
+- **No autonomous declarations** — always initializes as `pending_human_review`, `55/55` (`100%`) abstention on unverifiable claims
+- Pre-storage `scrub_pii()` redacts URLs, emails, `@handles`, `+234`/formatted Nigerian phones, and 11-digit NINs on **both** `raw_text` and `cleaned_text`; `blake2b` hashes reporter tags
+- Never probes live INEC BVAS, IReV, or voter registers
+- Observer RBAC (`X-Reviewer-Key` + `REVIEWER_TOKENS`, `503` fail-closed in production) and immutable `HumanReviewAudit` trail
 
-### 6. **Low-Bandwidth Accessible**
-- Vanilla HTML/CSS/JS (zero heavy frameworks)
-- Works on slow connections (critical for field observers)
-- No external CDNs or cloud dependencies
-- Responsive design for phone/tablet/desktop
-
-### 7. **Production-Ready**
-- Docker deployment included
-- Async FastAPI (scales horizontally)
-- PostgreSQL 16 with pgvector (proven architecture)
-- Comprehensive error handling
-- Sample data included for demo
+### 6. **Low-Bandwidth 3-Tab Observer Console**
+- Vanilla HTML/CSS/JS (zero build step, zero external CDNs, works on field connections)
+- Responsive layout, keyboard/arrow-key tab navigation, `<dialog closedby="any">` review drawer, and `sently_*` localStorage keys (with automatic migration from legacy `sentinel_*` keys)
 
 ---
 
-## 📊 Platform Overview
+## Platform Overview (3-Tab Observer Console)
 
-### **Dashboard**
-Real-time KPIs:
-- Reports checked
-- Pending human review
-- Trending narratives detected
-- Urgent alerts flagged
+### **Dashboard KPIs**
+Real-time counts from `GET /api/v1/claims/stats`:
+- **Reports Checked** · **Pending Review** · **Trending Narratives** · **Urgent Alerts**
 
-### **Left Panel: Ingestion & Search**
-1. **Check a Post or Rumor** — Paste any election-related text
-2. **Screen Election Media** — Upload screenshots, analyze EXIF + vision
-3. **Search Official INEC Facts** — Query "BVAS", "IReV", "2:30 PM", etc.
-4. **Trending Narratives** — See what's going viral; click to filter queue
+### **Tab 1 — `1. Triage Queue (Analyst)`**
+- **Trending Narratives** on the left (volume, `/hr` velocity, threat level; click to filter the queue)
+- **Reports Queue** on the right with sort order (`Riskiest first` / `Most recent`), status filter (`Needs review`, `Being Checked`, `False Rumor`, `Misleading`, `Verified`, `Not Sure Yet`), and server-side **Language Filter Pills** (`en`, `pcm`, `ha`, `yo`, `ig`)
+- **Review & Decide** slide-over drawer displaying plain-English rationale, AI confidence & abstention threshold, risk/spread scores, matched INEC rules, 5-language copyable replies, verdict form, and immutable audit history
 
-### **Right Panel: Review Queue**
-- Filter by status (Needs Review, Debunked, Verified, Misleading)
-- Sort by risk or recency
-- Each report shows:
-  - Risk score
-  - Language & platform source
-  - Media indicator
-  - Review button
+### **Tab 2 — `2. Check a Rumor / Media (Observer)`**
+- **Text Claim / Image or Flyer** mode toggle with 5-language sample chips
+- Displays `should_abstain` and `confidence_score` alongside matched INEC rules, copyable `?claim=ID` status link, and **My Recent Checks** tracker
+- **Image or Flyer** view surfaces Track 1D `automated_cues`, `perceptual_hash`, `sha256_prefix`, `ai_markers`, `ela_summary`, `has_gps_metadata`, `exif_summary`, and Track 1C manifest details
 
-### **Review Workflow**
-Click "Review & Decide" on any report:
-1. **AI Analysis** — Flagging rationale, confidence score
-2. **Official Rules** — Matched INEC regulations with % relevance
-3. **Multilingual Replies** — Copy-paste fact-checks in 5 languages
-4. **Your Decision** — Save verdict + brief rationale
-5. **Audit Trail** — All past decisions logged
+### **Tab 3 — `3. INEC Fact Base & Provenance`**
+- **Search Official INEC Facts** (`BVAS`, `IReV`, `2:30 PM`, `PVC`)
+- **Verify an Official Statement** with three Track 1C workflows:
+  1. **Verify Statement** (paste statement + seal, or click one-click sample tamper test)
+  2. **Verify File & Seal** (`POST /api/v1/provenance/verify-file`)
+  3. **Sign Official Statement** (`POST /api/v1/provenance/sign`, requiring `X-Reviewer-Key`)
 
 ---
 
-## 🛠️ Technical Highlights
+## Benchmark Summary (`scripts/evaluate.py`)
+
+| Metric | Sently AI Result | Notes |
+|---|---|---|
+| Combined F1 (`en`+`pcm`+`ha`+`yo`+`ig`, n=275) | **1.000** (P `1.000`, R `1.000`) | Up from `0.904` baseline; vs. `0.982` 5-fold TF-IDF |
+| Regional F1 (`ha`+`yo`+`ig`, n=27) | **1.000** | Outperforms TF-IDF (`0.800–0.875`) |
+| `unverifiable` Abstention | **55/55 (100.0%)** | Zero autonomous false flags on unverifiable claims |
+| Cluster Compression (n=300) | **4 clusters (98.7%)** | Collapses duplicate viral variations |
+| Adversarial Obfuscation Consistency | **95.0%–100.0%** | `100.0%` on punctuated acronyms & zero-width chars |
+| Average End-to-End Latency | **14.20 ms/claim** | Well within `0.5 CPU / 1 Gi` container budget |
+
+---
+
+## Technical Highlights
 
 | Component | Implementation | Why It Works |
-|-----------|-----------------|--------------|
-| **Backend** | FastAPI + asyncpg | Handles 1000s of concurrent requests |
-| **Database** | PostgreSQL 16 + pgvector | Native vector similarity; proven scale |
-| **Embeddings** | FastEmbed (ONNX) | Runs on-premise; no API latency |
-| **NLP** | Multilingual preprocessor | Handles Nigerian language lexicons |
-| **Frontend** | Pure HTML/CSS/JS | Low-bandwidth; instant load |
-| **Containerization** | Docker Compose | One-command deployment |
-| **Security** | X-Reviewer-Key auth + audit logs | Access control + accountability |
-
-### Data Model
-```
-claims → (embedding, language, risk_score, status)
-narratives → (centroid_embedding, volume, velocity, threat_level)
-verified_facts → (embedding, topic, official_text, source)
-human_reviews → (claim_id, verdict, reviewer, rationale, timestamp)
-```
+|---|---|---|
+| **Backend** | FastAPI + asyncpg + SQLAlchemy 2 | Async ingestion within `0.5 CPU / 1 Gi` footprint |
+| **Database** | PostgreSQL 16 + `pgvector` (Neon / Docker) | Native vector similarity + savepoint-safe HNSW indexes |
+| **Embeddings** | Thread-safe FastEmbed ONNX (`paraphrase-multilingual-MiniLM-L12-v2`) | Offline 384-d multilingual vectors; zero API latency |
+| **NLP** | Multilingual preprocessor + pre-storage `scrub_pii` | Bidirectional patterns, homoglyph defense, NDPA 2023 scrubbing |
+| **Track 1C / 1D** | `sently-c2pa-lite/1.0` + Pillow deterministic forensics | Tamper-evident seals + `dhash`/AI markers/ELA/GPS checks |
+| **LLM (Optional)** | Azure OpenAI `gpt-4o-mini` -> Gemini 2.0 Flash -> Grounded fallback | Grounded explanations; never invoked on abstention |
+| **Frontend** | Pure HTML/CSS/JS (3-tab console) | Low-bandwidth, accessible, instant load |
+| **Security** | `X-Reviewer-Key` RBAC, proxy-aware `slowapi`, CSP + OWASP headers | Production `503` fail-closed auth + immutable audit logs |
 
 ---
 
-## 📈 Real Demo Data
+## Live Demo & Infrastructure Notes
 
-The platform ships with **7 multilingual sample rumors**:
-- Pidgin: "Dem say BVAS don spoil for PU 014"
-- English: "IReV portal is down so results are invalid"
-- Hausa: "Jami'an zabe sun rufe akwati tun karfe 2:30"
-- Yoruba: "Awon oludije ti kede ara won..."
-- Igbo: "Ndi omempako kwuputa na ha meriri..."
-
-Each demonstrates:
-- Language detection
-- Risk scoring
-- Vector embedding
-- Narrative clustering
-- INEC rule matching
-- Multilingual reply generation
+- **Repository:** `Victorbjay/sentinel-ai` (Docker image: `ghcr.io/victorbjay/sentinel-ai`, Azure Container Apps: `sentinel-ai-app` in `rg-ai4elections-team-Sently`)
+- **Demo Observer Key:** `sentinel-observer-2026` (supports per-reviewer RBAC via `REVIEWER_TOKENS`)
+- **Rate Limits:** `20/minute` ingestion, media screening, provenance signing/file verify, fact/narrative creation; `60/minute` search, text verify, and review
+- **Local DB inspection:** `psql localhost:5432 -U sentinel -d sentinel_db`
+- **Container logs:** `docker logs sentinel_api`
+- **Automated Verification:** `pytest tests/ -v` + `python scripts/evaluate.py` (enforced by `Sently AI CI` on push/PR)
 
 ---
 
-## 🏆 Differentiators vs. Generic AI Tools
-
-| Generic AI Tool | Sentinel-AI |
-|---|---|
-| English-only | 5 Nigerian languages |
-| Keyword matching | Semantic vectors (pgvector) |
-| Generic LLM responses | Official INEC regulations cited |
-| Autonomous declarations | Human observer decides everything |
-| Privacy concerns | NDPA 2023 compliant from day 1 |
-| Requires cloud APIs | Runs fully on-premise |
-| Complex setup | Docker Compose, 2-minute start |
-
----
-
-## 📋 Deliverables Checklist
-
-✅ **Code**
-- Complete FastAPI backend (async, production-ready)
-- Multilingual NLP pipeline
-- Vector embedding & clustering (pgvector)
-- Human-in-the-loop review system
-- Audit logging & access control
-
-✅ **Data**
-- INEC verified facts database (seeds/inec_verified_facts.json)
-- Multilingual voter FAQs (official/voter_info_faq_multilingual.csv)
-- Synthetic test dataset (official/misinformation_claims_synthetic.jsonl)
-
-✅ **Frontend**
-- Professional, modern UI (redesigned for hackathon)
-- Responsive design (mobile/tablet/desktop)
-- Low-bandwidth compatible
-- Accessibility-compliant (ARIA labels, keyboard navigation)
-
-✅ **Documentation**
-- README.md — Overview & quick start
-- DEMO.md — Interactive walkthrough for judges
-- docs/ARCHITECTURE.md — Technical deep-dive
-- API Swagger UI (auto-generated)
-- Inline code comments
-
-✅ **Deployment**
-- Docker + Docker Compose configuration
-- .env.example with all required variables
-- Healthcheck endpoints
-- Database initialization scripts
-
-✅ **Testing**
-- Sample data loader (seed_db.py)
-- Evaluation script (evaluate.py)
-- End-to-end workflow verified
-
----
-
-## 🎯 Why This Matters
-
-**Problem:** Viral election misinformation spreads faster than manual fact-checking can respond. By the time one claim is debunked, the narrative has already influenced public confidence in elections.
-
-**Solution:** Sentinel-AI enables:
-- **Early Detection** — Spot emerging narratives before they go viral
-- **Fast Verification** — Cross-reference against official rules instantly
-- **Observer Empowerment** — Give field teams AI assistance + full decision control
-- **Transparency** — Every decision audited, every rule cited, every reasoning explained
-- **Accessibility** — Works on slow connections in remote polling units
-
-**Impact:** Accredited election observers can focus on what matters—making informed, well-documented decisions—instead of manually searching regulations or worrying about privacy compliance.
-
----
-
-## 🚀 For Judges
-
-### 1. See It Working (2 min)
-```bash
-docker compose up -d --build
-# Wait for "✅ All Tests Passed"
-# Open http://localhost:8000
-# Click "Test Platform"
-```
-
-### 2. Explore Key Workflows
-- Submit a Pidgin rumor about BVAS
-- Search "IReV" in the official facts
-- Click a trending narrative to filter
-- Review a report and save a decision
-
-### 3. Check the Code
-- Backend: `app/services/` — NLP, embeddings, clustering, RAG, explainability
-- Frontend: `app/static/index.html` — Modern UI design system
-- Models: `app/models/` — Data schemas with validation
-- Database: Inspect with `psql localhost:5432 -U sentinel -d sentinel_db`
-
-### 4. Read the Docs
-- **Quick:** [DEMO.md](DEMO.md) — 5 min walkthrough
-- **Deep:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System design
-- **API:** [http://localhost:8000/docs](http://localhost:8000/docs) — Swagger UI
-
----
-
-## 📞 Support
-
-**Questions during presentation?**
-- System running but dashboard won't load? Check `docker logs sentinel_api`
-- API errors? See Swagger UI error messages
-- Want to test with custom data? See DEMO.md → "API Endpoints"
-
-**Live Demo Notes:**
-- Sample data is pre-loaded
-- Clicking "Reset & Start Fresh" clears demo data (but keeps INEC rules)
-- Observer key for decisions: `sentinel-observer-2026` (supports per-reviewer RBAC via `REVIEWER_TOKENS`)
-- API rate-limited with `slowapi` (`20/minute` ingestion/media, `60/minute` search/verify/review, `429` JSON error)
-
----
-
-## 🏁 Summary
-
-**Sentinel-AI is a complete, winning solution because:**
-
-1. ✅ Addresses the exact problem (election misinformation at scale)
-2. ✅ Multilingual (5 Nigerian languages)
-3. ✅ Technically sound (vectors, RAG, clustering)
-4. ✅ Responsible AI (humans decide, not AI)
-5. ✅ Compliant (NDPA 2023, Electoral Act)
-6. ✅ Accessible (low-bandwidth, works in field)
-7. ✅ Production-ready (Docker, logging, audit trails)
-8. ✅ Demonstration-ready (sample data, modern UI, demo guide)
-
-**You can see it working in 2 minutes. You can understand it in 10 minutes. You can deploy it in 1 minute.**
-
----
-
-**Built for #AI4Elections**  
+**Built for #AI4Elections by Sently AI Labs**  
 Victor Okpe · Jezreal Momoh · Joy Umofia  
-🇳🇬 Enabling Transparent, Secure, Multilingual Election Monitoring
+Enabling Transparent, Privacy-Safe (NDPA 2023), Multilingual Election Monitoring

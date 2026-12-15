@@ -1,4 +1,4 @@
-# Sentinel-AI Demo Guide
+# Sently AI Demo Guide
 
 ## Quick Start (2 minutes)
 
@@ -7,138 +7,95 @@
 docker compose up -d --build
 ```
 
-The system will be ready at **http://localhost:8000**. On first start it seeds the INEC knowledge base (40 verified facts) automatically.
+The system will be ready at **http://localhost:8000**. On first start it seeds the INEC knowledge base (40 verified facts: 20 Electoral Act 2022 rules + 20 5-language voter FAQs) automatically.
 
 ### 2. Load Sample Data
-Once the page loads, click **"Test Platform"** button in the header to load real election-related rumors.
+Once the page loads, open **Demo Controls ▾** in the top-right header and click **"Test Platform (Sample Rumors)"** (enter demo key `sentinel-observer-2026` when prompted) to ingest 7 multilingual election-related rumors.
 
 ### 3. Explore the Dashboard
 
 #### **Key Metrics (top)**
 - **Reports Checked:** Total claims processed
-- **Pending Review:** Reports awaiting fact-checker decisions
-- **Trending Narratives:** Clustered discussion themes detected
-- **Urgent Alerts:** High-threat narratives flagged for action
+- **Pending Review:** Reports awaiting accredited fact-checker decisions
+- **Trending Narratives:** Clustered discussion themes detected via `pgvector`
+- **Urgent Alerts:** High-threat narratives flagged for priority review
 
 ---
 
-## Platform Features Tour
+## 3-Tab Observer Console Tour
 
-### **Left Panel: Claim Ingestion & Search**
+### **Tab 1 — `1. Triage Queue (Analyst)`**
 
-#### 1️⃣ Check a Post or Rumor
-- Paste any election-related text (WhatsApp, Twitter, Facebook, etc.)
-- Supports: English, Pidgin, Hausa, Yoruba, Igbo
-- Try a sample by clicking the sample chips
-- **What happens:** 
-  - Text is cleaned and language-detected
-  - Semantic embedding generated (384-dim vector)
-  - Matched against INEC official rules
-  - Grouped with similar narratives or creates new trend
-  - Risk score calculated (0-100%)
-  - Assigned to human review queue
+#### Trending Narratives (Left Panel)
+- Real-time semantic clusters of similar election rumors across languages
+- Shows threat level (`critical` / `high` / `medium` / `low`), volume, and velocity (`/hr`)
+- Click any narrative card to filter the Reports Queue to that cluster
 
-#### 2️⃣ Screen Election Media
-- Upload a screenshot or election flyer
-- Extracts EXIF metadata
-- Performs content analysis (Gemini Vision)
-- Generates verification checklist
-
-#### 3️⃣ Search Official INEC Facts
-- Query the vector-embedded INEC rules database
-- E.g., search: "BVAS", "IReV", "2:30 PM", "PVC"
-- Shows % match score for each rule
-- Lists official source (Electoral Act 2022, Regulations, etc.)
-
-#### 4️⃣ Trending Narratives
-- Real-time clusters of similar election rumors
-- Shows threat level (critical/high/medium/low)
-- Click any to filter the queue by that narrative
-- Displays velocity (reports/hour) and volume
-
-### **Right Panel: Reports Waiting for Review**
-
-#### Filter & Sort
-- **Sort By:** Riskiest first (default) or Most Recent
-- **Status Filter:** All, Needs Review, Debunked, Verified, Misleading
-
-#### Claim Card Shows
-- **Status badge:** Pending Review, Debunked, Verified, etc.
-- **Language & Platform:** How/where it came from
-- **Media indicator:** 📷 if image attached
-- **Risk Score:** Priority percentage
-- **Review Button:** Opens detailed analysis
+#### Reports Queue (Right Panel)
+- **Sort By:** Riskiest first (default) or Most recent
+- **Status Filter:** All, Needs review, Being Checked, False Rumor, Misleading, Verified, Not Sure Yet
+- **Language Filter Pills:** Server-side filtering across `All Languages`, `English`, `Nigerian Pidgin`, `Hausa`, `Yoruba`, and `Igbo`
+- Click **"Review & Decide"** on any card to open the slide-over Review Drawer:
+  1. **What was reported:** Scrubbed post text (PII removed before storage)
+  2. **AI Analysis:** Plain-English rationale, **confidence score**, **abstention threshold** (`0.48`), **risk score**, and **spread score**
+  3. **Official INEC Rules Found:** Matched regulations, similarity score, and authoritative source citations
+  4. **Ready-to-Share Replies:** Copy-paste fact-check drafts in all 5 languages (`en`, `pcm`, `ha`, `yo`, `ig`)
+  5. **Save Your Decision:** Enter reviewer name, choose verdict (`False Rumor (Debunked)`, `Misleading / Half-Truth`, `Confirmed True`, `Not Sure Yet`), enter `X-Reviewer-Key` (`sentinel-observer-2026` in demo mode), and submit an immutable audit entry (displaying `reviewer_role` and timestamp in review history)
 
 ---
 
-## Fact-Checker Review Workflow
+### **Tab 2 — `2. Check a Rumor / Media (Observer)`**
 
-### Open a Report
-Click **"Review & Decide"** on any claim card in the queue.
+#### Mode 1: Text Claim
+- Paste any election-related text (WhatsApp, X, Facebook, Telegram, News) or click one of the 5-language sample chips
+- **What happens:**
+  - PII (URLs, emails, `@handles`, `+234`/formatted phone numbers, 11-digit NINs) is scrubbed before storage
+  - Zero-width characters and Cyrillic homoglyphs are normalized; language is detected (`en`, `pcm`, `ha`, `yo`, `ig`)
+  - 384-d semantic embedding generated locally (`paraphrase-multilingual-MiniLM-L12-v2`)
+  - Matched against INEC official rules (`pgvector`, `min_similarity = 0.25`) and clustered into narratives
+  - Immediately displays `should_abstain` and `confidence_score`, matched rule, **Copy Status Link** (`?claim=ID`), and **My Recent Checks** status tracking
 
-### Analysis Modal Shows
-1. **What was reported:** The original text
-2. **Why flagged:** AI-generated rationale (confidence %)
-3. **Official INEC Rules Found:** 
-   - Matched facts from regulatory database
-   - Similarity score for each match
-   - Full rule text and official source
-4. **Ready-to-Share Replies:**
-   - Fact-check responses in multiple languages
-   - Copy buttons for direct posting
-
-### Save Your Decision
-1. Enter your name
-2. Choose verdict:
-   - ❌ **False Rumor** – completely debunked
-   - ⚠️ **Misleading** – half-true, lacks context
-   - ✅ **Confirmed True** – verified as accurate
-   - ❓ **Not Sure Yet** – needs more info
-3. Enter observer API key: `sentinel-observer-2026` (default demo)
-4. Brief rationale (reference INEC rules or field checks)
-5. Click **"Save Decision"** → stored in audit trail
-
-### Audit Trail
-Past decisions persist on each claim with reviewer name, verdict, and rationale.
+#### Mode 2: Image or Flyer (Track 1D + 1C)
+- Upload a screenshot or election flyer (`<= 5 MB`, `25M`-pixel decompression-bomb limit)
+- Inspects canonical image format/dimensions, `sha256_prefix`, 64-bit `perceptual_hash` (`dhash`), EXIF summary (`has_gps_metadata` privacy check without exposing coordinates), PNG/XMP/C2PA `ai_markers`, downsampled `1024x1024` advisory `ela_summary`, `automated_cues`, optional Azure OpenAI / Gemini Vision summary, Track 1C provenance manifest, and guided human verification checklist (never auto-labels fake or real)
 
 ---
 
-## Technical Architecture
+### **Tab 3 — `3. INEC Fact Base & Provenance`**
+
+#### Search Official INEC Facts (Left Panel)
+- Query the 40-entry vector-embedded INEC rules and 5-language FAQ database (e.g., `"BVAS"`, `"IReV"`, `"2:30 PM"`, `"PVC"`)
+- Automatically falls back to stopword-filtered keyword search if the semantic model is offline
+
+#### Verify an Official Statement (Right Panel — Track 1C)
+Switch between three Track 1C provenance workflows:
+1. **Verify Statement:** Click **"Try with Sample Official Statement"** and run **"Check Authenticity"** (edit 1 word in the statement to observe `"tampered_content"` detection; supports both `sently.*` and legacy `sentinel.*` seals)
+2. **Verify File & Seal:** Upload a file (`<= 5 MB`) and paste its JSON provenance manifest (`POST /api/v1/provenance/verify-file`)
+3. **Sign Official Statement:** Enter an official advisory + publisher and sign it with `X-Reviewer-Key` (`POST /api/v1/provenance/sign`) to generate a tamper-evident `sently-c2pa-lite/1.0` HMAC-SHA256 seal
+
+---
+
+## Technical Architecture & Stack
 
 ### Data Flow
 ```
-Claim Ingestion
-    ↓
-Multilingual Cleaning (Pidgin/Hausa/Yoruba/Igbo Lexicon)
-    ↓
-Semantic Embedding (FastEmbed 384-dim)
-    ↓
-Narrative Clustering (pgvector cosine similarity @0.52 threshold)
-    ↓
-Vector RAG Search (match against INEC facts)
-    ↓
-Risk Scoring (content + spread + media signals)
-    ↓
-Human-in-the-Loop Review Gate (pending_human_review)
-    ↓
-Fact-Checker Decision (audit trail immutable)
+Claim Ingestion -> Pre-Storage PII Scrubbing (raw_text & cleaned_text)
+    -> Multilingual Normalization & Language Detection (en, pcm, ha, yo, ig)
+    -> Thread-Safe ONNX Embedding (FastEmbed paraphrase-multilingual-MiniLM-L12-v2, 384-d)
+    -> Row-Locked Narrative Clustering (pgvector cosine @ 0.52 threshold)
+    -> Vector RAG Search (40 INEC rules & 5-lang FAQs, min_similarity 0.25 + keyword fallback)
+    -> Risk Scoring + Explainability (abstention < 0.48 or offline -> 0.0)
+    -> Human-in-the-Loop Review Gate (pending_human_review) -> Immutable Audit Log
 ```
-
-### Security & Compliance
-- **NDPA 2023:** PII scrubbing before database persistence
-- **No Autonomous Decisions:** System never declares winners or fraud
-- **Explainability:** Every flag includes transparency rationale
-- **Reviewer Auth:** X-Reviewer-Key header + audit logging
-- **Confidence-based Abstention:** Low-confidence claims flagged for manual check
 
 ### Technology Stack
 - **Backend:** FastAPI (Python 3.11+)
-- **Database:** PostgreSQL 16 + pgvector extension
-- **Embeddings:** FastEmbed (all-MiniLM-L6-v2, 384-dim ONNX)
-- **NLP:** Multilingual text cleaning + risk scoring
-- **Frontend:** Vanilla HTML/CSS/JS (zero dependencies, low-bandwidth)
-- **Containerization:** Docker + Docker Compose
-- **LLM Integration:** Optional Gemini Vision for media analysis
+- **Database:** PostgreSQL 16 + `pgvector` extension (local Docker `sentinel_postgres` / Neon in production)
+- **Embeddings:** FastEmbed ONNX (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384-d)
+- **NLP:** Multilingual normalization, zero-width & homoglyph defense, pre-storage `scrub_pii`, bidirectional risk scoring
+- **Frontend:** Vanilla HTML/CSS/JS (zero build step, low-bandwidth)
+- **Containerization:** Docker + Docker Compose (`sentinel_api`, `sentinel_postgres`) & Azure Container Apps (`sentinel-ai-app`, `0.5 CPU / 1 Gi`)
+- **LLM Integration (Optional):** Azure OpenAI (`gpt-4o-mini`) or Gemini 2.0 Flash for grounded rationale and Vision OCR, with deterministic fallback
 
 ---
 
@@ -147,52 +104,36 @@ Fact-Checker Decision (audit trail immutable)
 These are real outputs from the running system with the knowledge base seeded.
 
 ### Scenario 1: BVAS Machine Rumor
-**Input:** "Dem say BVAS don spoil for PU 014 Eti-Osa, make una go house!"
+**Input:** `"Dem say BVAS don spoil for PU 014 Eti-Osa, make una go house!"`
 - **Detected Language:** Pidgin (`pcm`)
 - **Risk Score:** 85%
 - **Matched Rule:** "BVAS Accreditation" at 62% similarity — Electoral Act 2022, Section 47(2)-(3)
 - **AI Confidence:** 70% — flagged for review
-- **Suggested Reply:** Pidgin and Hausa fact-check drafts quoting the rule and its source
+- **Suggested Reply:** 5-language fact-check drafts quoting the rule and its source
 
 ### Scenario 2: IReV Portal Rumor
-**Input:** "IReV portal is down so polling unit Form EC8A results are invalid."
-- **Detected Language:** English
+**Input:** `"IReV portal is down so polling unit Form EC8A results are invalid."`
+- **Detected Language:** English (`en`)
 - **Risk Score:** 60%
 - **Matched Rule:** "Result Transmission & IReV" at 50% similarity — Electoral Act 2022, Section 60
 - **AI Confidence:** 53% — flagged for review
 - **What the rule says:** IReV is a public viewing portal; the legally binding result is the physical Form EC8A signed at the polling unit
 
 ### Scenario 3: Queue Cutoff Claim (cross-lingual, low confidence)
-**Input:** "Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi."
+**Input:** `"Jami'an zabe sun rufe akwati tun karfe 2:30 duk da mutane suna layi."`
 - **Detected Language:** Hausa (`ha`)
 - **Risk Score:** 85%
-- **Matched Rule:** "Voting Hours & Queue" at 29% similarity — found from an English-language rule
+- **Matched Rule:** "Voting Hours & Queue" at 29% similarity — retrieved cross-lingually
 - **AI Confidence:** 48% — right at the abstention threshold, shown to the reviewer as low confidence
 - **What the rule says:** anyone in the queue at 2:30 PM must still be allowed to vote
 
 ### Scenario 4: Vague Claim (abstention)
-**Input:** "I heard something is wrong with the new voting app"
-- **Detected Language:** English
+**Input:** `"I heard something is wrong with the new voting app"`
+- **Detected Language:** English (`en`)
 - **Risk Score:** 20%
 - **Nearest Fact:** "Voter FAQ: Misinformation" at 57% similarity, but nothing concrete to check
 - **AI Confidence:** 44% — below the 48% abstention threshold
-- **Outcome:** Queued for manual verification with the message "No closely matching official INEC rule found." This is the system declining to guess.
-
----
-
-## For Hackathon Judges
-
-### Key Differentiators
-1. **Multilingual from Day 1:** 5 Nigerian languages, not just English
-2. **Vector Semantics:** Clusters related narratives; won't miss variants ("BVAS spoil" = "BVAS broken")
-3. **Official Integration:** Every flag cross-references Electoral Act 2022 and INEC regulations
-4. **Low-Bandwidth Ready:** Pure HTML frontend works on slow connections
-5. **Explainability:** Every decision shows the why (rule matched, confidence, source)
-6. **Human-Centric:** No autonomous declarations; reviewers have full audit trail and decision history
-7. **NDPA Compliant:** Privacy by design—no personal data stored
-
-### Winning Vision
-Sentinel-AI enables accredited election observers to **spot misinformation trends early**, **cross-reference claims against official rules**, and **make confident, well-documented decisions**—all while protecting voter privacy and respecting the finality of human review.
+- **Outcome:** Queued for manual verification with `"No closely matching official INEC rule found."` This is the system declining to guess.
 
 ---
 
@@ -200,11 +141,17 @@ Sentinel-AI enables accredited election observers to **spot misinformation trend
 
 | Method | Endpoint | Purpose |
 |--------|----------|---------|
-| `POST` | `/api/v1/claims/` | Ingest a claim |
+| `GET` | `/api/v1/health` | API, DB, `pgvector`, embedding backend, and signing key check |
+| `POST` | `/api/v1/claims/` | Ingest and triage a claim |
+| `GET` | `/api/v1/claims/` | List claims (`status`, `cluster_id`, `language`, `search`, `sort_by`) |
 | `GET` | `/api/v1/claims/stats` | Dashboard KPIs |
+| `POST` | `/api/v1/claims/screen-media` | Track 1D media screening + Track 1C manifest |
 | `GET` | `/api/v1/narratives/` | List trending narratives |
-| `POST` | `/api/v1/facts/search` | Vector search INEC rules |
-| `POST` | `/api/v1/reviews/` | Save reviewer decision |
+| `POST` | `/api/v1/facts/search` | Vector + fallback search over INEC rules |
+| `POST` | `/api/v1/reviews/` | Save reviewer decision (`X-Reviewer-Key`) |
+| `POST` | `/api/v1/provenance/sign` | Sign official statement (`X-Reviewer-Key`) |
+| `POST` | `/api/v1/provenance/verify` | Verify text provenance seal |
+| `POST` | `/api/v1/provenance/verify-file` | Verify uploaded file against JSON seal |
 | `POST` | `/api/v1/simulate/run` | Load demo data |
 | `POST` | `/api/v1/simulate/reset` | Clear demo data |
 | `GET` | `/docs` | Swagger UI (FastAPI auto-docs) |
@@ -214,31 +161,19 @@ Sentinel-AI enables accredited election observers to **spot misinformation trend
 ## Troubleshooting
 
 **Q: Dashboard won't load?**  
-A: Check Docker containers: `docker ps | grep sentinel`. Ensure port 8000 is not in use.
+A: Check Docker containers: `docker ps | grep sentinel`. Ensure port `8000` is not in use.
 
 **Q: "Database connection error"?**  
-A: Wait for PostgreSQL healthcheck. First startup takes ~30 seconds. Check logs: `docker logs sentinel_api`
+A: Wait for `sentinel_postgres` healthcheck. First startup takes ~30 seconds. Check logs: `docker logs sentinel_api`.
 
-**Q: "GEMINI_API_KEY not set"?**  
-A: Media screening falls back to basic EXIF. Vision analysis is optional. Set `GEMINI_API_KEY` in `.env` to enable.
+**Q: "Vision AI not configured"?**  
+A: Deterministic Track 1D forensics (`dhash`, EXIF, PNG/XMP AI markers, downsampled ELA, GPS presence) always run locally. Vision OCR is optional — set `AZURE_OPENAI_ENDPOINT` + `AZURE_OPENAI_API_KEY` (or `GEMINI_API_KEY`) in `.env` to enable.
 
 **Q: Can I deploy to production?**  
-A: See `docs/ARCHITECTURE.md` for security hardening. This is a **hackathon demo**—not for live election monitoring without auditing.
+A: See `docs/ARCHITECTURE.md` and `docs/SAFETY_AND_LIMITATIONS.md` for security hardening (`ENVIRONMENT=production`, non-default `SECRET_KEY` and `REVIEWER_API_KEY`, Redis-backed rate limiting). This is a **hackathon prototype**—not approved for live operational election monitoring without independent auditing.
 
 ---
 
-## Next Steps for Real-World Use
-
-1. **Extend Seed Data:** Add more verified INEC facts and multilingual FAQs
-2. **Integrate Live Feeds:** Connect to Twitter API, WhatsApp Business API, etc.
-3. **Custom Thresholds:** Tune confidence and clustering thresholds per region
-4. **Mobile App:** Wrap the frontend for accredited observer app distribution
-5. **Multi-Team Collaboration:** Add observer team management and review assignments
-6. **Real-Time Alerts:** WebSocket notifications for high-threat narratives
-7. **Audit Export:** Generate reviewer decision reports for INEC records
-
----
-
-**Built for #AI4Elections Hackathon**  
+**Built for #AI4Elections Hackathon by Sently AI Labs**  
 Victor Okpe · Jezreal Momoh · Joy Umofia  
 Privacy-Safe (NDPA 2023) · Transparent · Human-Centered

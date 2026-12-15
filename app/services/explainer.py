@@ -26,6 +26,18 @@ def _build_multilingual_clarifications(
                 "UNVERIFIED TORI: Accredited observers still dey check dis matter with official INEC rule. "
                 "No panic, wait for verified INEC update."
             ),
+            "ha": (
+                "LABARI DA BA A TABBATAR BA: Masu sa ido da aka amince da su suna duba wannan rahoto "
+                "bisa ga ka'idojin hukumar INEC. Ku dogara ga tashoshin INEC na hukuma kadai."
+            ),
+            "yo": (
+                "IROHIN TI A KO TI FIDI MULẸ: Awon oluso idibo ti o ni iwe-ase n sayewo iroyin yii "
+                "pelu ilana INEC gidi. E gbekele awon ikanni INEC nikan."
+            ),
+            "ig": (
+                "OZI EKWENYEGHI: Ndị nleba anya a kwadoro na-enyocha akụkọ a dịka iwu INEC siri kwuo. "
+                "Tụkwasị obi naanị na ọwa ozi INEC gọọmentị."
+            ),
         }
 
     topic = matched_fact.get("topic", "INEC Guidelines")
@@ -142,12 +154,16 @@ async def _try_gemini_rationale(
     prompt = _build_rationale_prompt(cleaned_text, matched_facts, risk_score)
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.0-flash:generateContent?key={settings.GEMINI_API_KEY}"
+        "gemini-2.0-flash:generateContent"
     )
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             resp = await client.post(
                 url,
+                headers={
+                    "x-goog-api-key": settings.GEMINI_API_KEY,
+                    "Content-Type": "application/json",
+                },
                 json={"contents": [{"parts": [{"text": prompt}]}]},
             )
             if resp.status_code == 200:
@@ -183,15 +199,25 @@ async def generate_explainability_brief(
 
     top_fact = matched_facts[0] if matched_facts else None
     top_sim = float(top_fact.get("similarity_score") or 0.0) if top_fact else 0.0
-
-    # Confidence reflects how strongly the claim aligns with a known electoral rule & risk pattern
-    confidence = round(min(0.98, max(0.25, (top_sim * 0.65) + (risk_score * 0.35))), 2)
     abstention_threshold = 0.48
-    should_abstain = confidence < abstention_threshold or top_fact is None
 
-    llm_rationale = await _try_azure_openai_rationale(cleaned_text, matched_facts, risk_score)
-    if not llm_rationale:
-        llm_rationale = await _try_gemini_rationale(cleaned_text, matched_facts, risk_score)
+    if not semantic_ok:
+        confidence = 0.0
+        should_abstain = True
+    elif top_fact is None:
+        confidence = round(min(0.35, max(0.0, risk_score * 0.35)), 2)
+        should_abstain = True
+    else:
+        # Confidence reflects how strongly the claim aligns with a known electoral rule & risk pattern
+        confidence = round(min(0.98, max(0.25, (top_sim * 0.65) + (risk_score * 0.35))), 2)
+        should_abstain = confidence < abstention_threshold
+
+    llm_rationale = None
+    if semantic_ok and not should_abstain:
+        llm_rationale = await _try_azure_openai_rationale(cleaned_text, matched_facts, risk_score)
+        if not llm_rationale:
+            llm_rationale = await _try_gemini_rationale(cleaned_text, matched_facts, risk_score)
+
     if llm_rationale:
         rationale = llm_rationale
     elif not semantic_ok:
@@ -229,7 +255,7 @@ async def generate_explainability_brief(
         "provenance": provenance,
         "multilingual_clarifications": _build_multilingual_clarifications(top_fact, language),
         "guardrail_notice": (
-            "HITL Required: Status is pending_human_review. Sentinel-AI never auto-declares "
+            "HITL Required: Status is pending_human_review. Sently AI never auto-declares "
             "election outcomes or legal fraud determinations."
         ),
     }

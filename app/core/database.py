@@ -1,9 +1,12 @@
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
+import logging
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy import text
 from typing import AsyncGenerator, Dict, Any, Tuple
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 def _prepare_asyncpg_url(raw_url: str) -> Tuple[str, Dict[str, Any]]:
@@ -84,3 +87,16 @@ async def init_db() -> None:
         await conn.execute(text("ALTER TABLE claims ADD COLUMN IF NOT EXISTS synthetic_media_attached BOOLEAN DEFAULT FALSE;"))
         await conn.execute(text("ALTER TABLE claims ADD COLUMN IF NOT EXISTS triage_priority FLOAT DEFAULT 0.0;"))
         await conn.execute(text(f"ALTER TABLE narratives ADD COLUMN IF NOT EXISTS centroid_embedding vector({dim});"))
+
+        # Optional HNSW vector indexes — isolated in savepoints so unsupported pgvector builds never abort startup
+        hnsw_statements = [
+            "CREATE INDEX IF NOT EXISTS idx_claims_embedding_hnsw ON claims USING hnsw (embedding vector_cosine_ops);",
+            "CREATE INDEX IF NOT EXISTS idx_narratives_centroid_hnsw ON narratives USING hnsw (centroid_embedding vector_cosine_ops);",
+            "CREATE INDEX IF NOT EXISTS idx_verified_facts_embedding_hnsw ON verified_facts USING hnsw (embedding vector_cosine_ops);",
+        ]
+        for stmt in hnsw_statements:
+            try:
+                async with conn.begin_nested():
+                    await conn.execute(text(stmt))
+            except Exception as exc:
+                logger.warning("Skipping optional HNSW index (%s): %s", stmt, exc)
